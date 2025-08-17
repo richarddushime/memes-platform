@@ -1,0 +1,4 @@
+[flake8]
+ignore =  F401, F403, F405, F821, F841, E501, E722, E731, E741, W503, W504, W605, E302, E305, E402, E741, E203, E231, E701, E704, E731, E302, E303
+exclude = .git,__pycache__,docs/source/conf.py,old,build,dist,venv,.venv,.tox,*.egg-info,*.egg,.cache,.pytest_cache,.mypy_cache
+max-line-length = 100
