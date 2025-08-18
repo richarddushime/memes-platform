@@ -1,11 +1,6 @@
-import Navbar from '@/app/ui/navbar';
-import Footer from '@/app/ui/footer';
 
-export default function CookiePolicyPage() {
+export default function Aboutus() {
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
-      
       <main className="flex-1 py-12">
         <div className="container mx-auto px-4 max-w-4xl">
           <div className="bg-white rounded-lg shadow-md p-8">
@@ -44,8 +39,5 @@ export default function CookiePolicyPage() {
           </div>
         </div>
       </main>
-      
-      <Footer />
-    </div>
   );
 }
