@@ -174,7 +174,7 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
                   </div>
                 ) : (
                   <h1 className="text-2xl font-bold">
-                    {user.get_full_name?.() || `${user.first_name} ${user.last_name}`.trim() || user.username}
+                    {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username}
                   </h1>
                 )}
                 

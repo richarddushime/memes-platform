@@ -62,11 +62,11 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-card border-b border-border shadow-sm">
+    <nav className="bg-white border-b border-gray-200 shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Brand/Logo */}
-          <Link href="/" className="text-xl font-bold text-primary hover:text-primary/80 transition-colors">
+          <Link href="/" className="text-xl font-bold text-blue-600 hover:text-blue-700 transition-colors">
             Laugh-It-Out App
           </Link>
 
@@ -80,10 +80,10 @@ export default function Navbar() {
                     <Link
                       href={link.href}
                       className={clsx(
-                        "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                        "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-gray-100 hover:text-gray-900",
                         {
-                          "bg-primary text-primary-foreground": pathname === link.href,
-                          "text-muted-foreground": pathname !== link.href,
+                          "bg-blue-600 text-white": pathname === link.href,
+                          "text-gray-600": pathname !== link.href,
                         },
                       )}
                     >
@@ -147,7 +147,7 @@ export default function Navbar() {
           <div className="md:hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="text-muted-foreground hover:text-foreground focus:outline-none focus:text-foreground"
+              className="text-gray-600 hover:text-gray-900 focus:outline-none"
               aria-label="Toggle navigation"
             >
               {isOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
@@ -167,10 +167,10 @@ export default function Navbar() {
                       href={link.href}
                       onClick={() => setIsOpen(false)}
                       className={clsx(
-                        "flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium transition-colors hover:bg-accent hover:text-accent-foreground",
+                        "flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium transition-colors hover:bg-gray-100 hover:text-gray-900",
                         {
-                          "bg-primary text-primary-foreground": pathname === link.href,
-                          "text-muted-foreground": pathname !== link.href,
+                          "bg-blue-600 text-white": pathname === link.href,
+                          "text-gray-600": pathname !== link.href,
                         },
                       )}
                     >
@@ -188,7 +188,7 @@ export default function Navbar() {
                     <Link
                       href="/profile"
                       onClick={() => setIsOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                     >
                       <UserIcon className="w-5 h-5" />
                       Profile
@@ -198,7 +198,7 @@ export default function Navbar() {
                         handleLogout()
                         setIsOpen(false)
                       }}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground w-full text-left"
+                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 w-full text-left"
                     >
                       <ArrowRightOnRectangleIcon className="w-5 h-5" />
                       Logout
@@ -211,7 +211,7 @@ export default function Navbar() {
                         handleAuthClick('login')
                         setIsOpen(false)
                       }}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground w-full text-left"
+                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 w-full text-left"
                     >
                       <ArrowRightOnRectangleIcon className="w-5 h-5" />
                       Login

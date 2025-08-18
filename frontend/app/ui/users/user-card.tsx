@@ -59,7 +59,7 @@ export default function UserCard({ user, showStats = true, size = 'medium' }: Us
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-1">
               <h3 className={`font-semibold text-gray-900 truncate ${classes.name}`}>
-                {user.get_full_name?.() || `${user.first_name} ${user.last_name}`.trim() || user.username}
+                {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username}
               </h3>
               {user.is_verified && (
                 <span className="text-blue-500 flex-shrink-0" title="Verified user">✓</span>
