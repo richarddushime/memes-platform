@@ -220,6 +220,22 @@ class ApiClient {
     return this.request(`/users_ops/users/${userId}/stats/`);
   }
 
+  async getUsers(params?: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<User[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.search) searchParams.append('search', params.search);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+
+    const queryString = searchParams.toString();
+    const endpoint = `/users_ops/users/${queryString ? `?${queryString}` : ''}`;
+    
+    return this.request<User[]>(endpoint);
+  }
+
   // Meme methods
   async getMemes(params?: {
     category?: string;

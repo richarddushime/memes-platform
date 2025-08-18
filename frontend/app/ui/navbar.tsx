@@ -19,7 +19,6 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import clsx from "clsx"
 import { useAuth } from "@/app/lib/auth-provider"
-import AuthModal from "./auth/auth-modal"
 
 // Navigation links for the Laugh-It-Out App
 const publicLinks = [
@@ -42,16 +41,9 @@ const authenticatedLinks = [
 export default function Navbar() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
-  const [showAuthModal, setShowAuthModal] = useState(false)
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
   const { user, isAuthenticated, logout, isLoading } = useAuth()
 
   const links = isAuthenticated ? authenticatedLinks : publicLinks
-
-  const handleAuthClick = (mode: 'login' | 'register') => {
-    setAuthMode(mode)
-    setShowAuthModal(true)
-  }
 
   const handleLogout = async () => {
     try {
@@ -126,18 +118,18 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="flex items-center space-x-3">
-                  <button
-                    onClick={() => handleAuthClick('login')}
-                    className="text-sm font-medium text-gray-700 hover:text-gray-900"
+                  <Link
+                    href="/users/login"
+                    className="text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors"
                   >
                     Login
-                  </button>
-                  <button
-                    onClick={() => handleAuthClick('register')}
-                    className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors"
+                  </Link>
+                  <Link
+                    href="/users/signup"
+                    className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors"
                   >
                     Sign Up
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>
@@ -206,26 +198,22 @@ export default function Navbar() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <button
-                      onClick={() => {
-                        handleAuthClick('login')
-                        setIsOpen(false)
-                      }}
+                    <Link
+                      href="/users/login"
+                      onClick={() => setIsOpen(false)}
                       className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 w-full text-left"
                     >
                       <ArrowRightOnRectangleIcon className="w-5 h-5" />
                       Login
-                    </button>
-                    <button
-                      onClick={() => {
-                        handleAuthClick('register')
-                        setIsOpen(false)
-                      }}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium bg-indigo-600 text-white hover:bg-indigo-700 w-full text-left"
+                    </Link>
+                    <Link
+                      href="/users/signup"
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium bg-blue-600 text-white hover:bg-blue-700 w-full text-left"
                     >
                       <UserIcon className="w-5 h-5" />
                       Sign Up
-                    </button>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -233,13 +221,6 @@ export default function Navbar() {
           </div>
         )}
       </div>
-
-      {/* Auth Modal */}
-      <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        defaultMode={authMode}
-      />
     </nav>
   )
 }

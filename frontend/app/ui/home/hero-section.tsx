@@ -49,7 +49,7 @@ export default function HeroSection() {
                 <span>Browse Memes</span>
               </Link>
               <Link
-                href="/trending"
+                href="/memes/trending"
                 className="flex items-center space-x-2 bg-transparent border-2 border-white text-white font-semibold px-8 py-4 rounded-full hover:bg-white hover:text-indigo-600 transition-all transform hover:scale-105"
               >
                 <FireIcon className="w-5 h-5" />
