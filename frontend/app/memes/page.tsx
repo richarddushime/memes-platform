@@ -1,0 +1,172 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Meme } from '@/app/lib/api';
+import { apiClient } from '@/app/lib/api';
+import MemeGrid from '@/app/ui/memes/meme-grid';
+import Navbar from '@/app/ui/navbar';
+import Footer from '@/app/ui/footer';
+import { FunnelIcon } from '@heroicons/react/24/outline';
+
+export default function MemesPage() {
+  const [memes, setMemes] = useState<Meme[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState({
+    category: '',
+    tag: '',
+    search: '',
+  });
+  const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    loadMemes(true);
+  }, [filters]);
+
+  const loadMemes = async (reset = false) => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const currentPage = reset ? 1 : page;
+      const response = await apiClient.getMemes({
+        category: filters.category || undefined,
+        tag: filters.tag || undefined,
+        page: currentPage,
+        limit: 12,
+      });
+
+      if (reset) {
+        setMemes(response.results);
+        setPage(1);
+      } else {
+        setMemes(prev => [...prev, ...response.results]);
+      }
+
+      setHasMore(!!response.next);
+      if (!reset) {
+        setPage(prev => prev + 1);
+      }
+    } catch (error: any) {
+      setError(error.message || 'Failed to load memes');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLoadMore = () => {
+    if (!isLoading && hasMore) {
+      loadMemes(false);
+    }
+  };
+
+  const handleSearch = (query: string) => {
+    setFilters(prev => ({ ...prev, search: query }));
+  };
+
+  const handleFilterChange = (filterType: keyof typeof filters, value: string) => {
+    setFilters(prev => ({ ...prev, [filterType]: value }));
+  };
+
+  const clearFilters = () => {
+    setFilters({ category: '', tag: '', search: '' });
+  };
+
+  const categories = [
+    'funny', 'meme', 'reaction', 'wholesome', 'dark', 'trending', 'classic', 'original'
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <Navbar />
+
+      <main className="flex-1 container mx-auto px-4 py-8">
+        {/* Page Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h1 className="text-3xl font-bold text-gray-900">Browse Memes</h1>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center space-x-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <FunnelIcon className="w-4 h-4" />
+              <span>Filters</span>
+            </button>
+          </div>
+
+          {/* Filters */}
+          {showFilters && (
+            <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Category Filter */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Category
+                  </label>
+                  <select
+                    value={filters.category}
+                    onChange={(e) => handleFilterChange('category', e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  >
+                    <option value="">All Categories</option>
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Tag Filter */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={filters.tag}
+                    onChange={(e) => handleFilterChange('tag', e.target.value)}
+                    placeholder="Enter a tag..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  />
+                </div>
+
+                {/* Clear Filters */}
+                <div className="flex items-end">
+                  <button
+                    onClick={clearFilters}
+                    className="w-full bg-gray-100 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-200 transition-colors"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md mb-6">
+            {error}
+          </div>
+        )}
+
+        {/* Memes Grid */}
+        <MemeGrid
+          memes={memes}
+          isLoading={isLoading}
+          onLoadMore={handleLoadMore}
+          hasMore={hasMore}
+          searchable={true}
+          onSearch={handleSearch}
+          emptyMessage="No memes match your criteria. Try adjusting your filters."
+        />
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

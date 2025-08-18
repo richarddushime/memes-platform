@@ -1,5 +1,6 @@
 import '@/app/globals.css';
 import { inter } from '@/app/ui/fonts';
+import { AuthProvider } from '@/app/lib/auth-provider';
  
 import type React from "react"
 import type { Metadata } from "next"
@@ -17,7 +18,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.className}>
-      <body className={`${inter.className} antialiased`}>{children}</body>
+      <body className={`${inter.className} antialiased`}>
+        <AuthProvider>
+          {children}
+        </AuthProvider>
+      </body>
     </html>
   )
 }
