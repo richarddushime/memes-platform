@@ -7,9 +7,16 @@ import type React from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Laugh-It-Out App",
+  title: "Laugh-It-Out",
   description: "Your ultimate destination for comedy and laughter",
   generator: "v0.app",
+  icons: {
+    icon: [
+      { url: '/weblogo.png', type: 'image/png' },
+    ],
+    shortcut: '/weblogo.png',
+    apple: '/weblogo.png',
+  },
 }
 
 export default function RootLayout({

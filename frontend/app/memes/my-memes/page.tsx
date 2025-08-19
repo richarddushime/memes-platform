@@ -83,7 +83,7 @@ export default function MyMemesPage() {
               </p>
             </div>
             <Link
-              href="/create"
+              href="/generator/create"
               className="flex items-center space-x-2 bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 transition-colors"
             >
               <PlusIcon className="w-5 h-5" />
@@ -97,19 +97,19 @@ export default function MyMemesPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
                 <div>
                   <div className="text-2xl font-bold text-indigo-600">
-                    {user.total_memes_created}
+                    {user.total_memes_created || 0}
                   </div>
                   <div className="text-sm text-gray-500">Total Memes</div>
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-green-600">
-                    {user.total_likes_received}
+                    {user.total_likes_received || 0}
                   </div>
                   <div className="text-sm text-gray-500">Total Likes</div>
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-purple-600">
-                    {memes.reduce((sum, meme) => sum + meme.view_count, 0)}
+                    {memes.reduce((sum, meme) => sum + (meme.view_count || 0), 0)}
                   </div>
                   <div className="text-sm text-gray-500">Total Views</div>
                 </div>
@@ -134,7 +134,7 @@ export default function MyMemesPage() {
               You haven't created any memes yet. Start creating and sharing your humor with the world!
             </p>
             <Link
-              href="/create"
+              href="/generator/create"
               className="inline-flex items-center space-x-2 bg-indigo-600 text-white px-6 py-3 rounded-md font-medium hover:bg-indigo-700 transition-colors"
             >
               <PlusIcon className="w-5 h-5" />
@@ -156,7 +156,7 @@ export default function MyMemesPage() {
               
               const filtered = memes.filter(meme => 
                 meme.title.toLowerCase().includes(query.toLowerCase()) ||
-                meme.description.toLowerCase().includes(query.toLowerCase())
+                (meme.description || '').toLowerCase().includes(query.toLowerCase())
               );
               setMemes(filtered);
             }}

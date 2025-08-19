@@ -80,7 +80,7 @@ echo -e "${BLUE}📦 Checking Node.js dependencies...${NC}"
 cd frontend
 if [ ! -d "node_modules" ]; then
     echo -e "${YELLOW}⚠️  Installing Node.js dependencies...${NC}"
-    npm install
+    pnpm install
 fi
 cd ..
 
@@ -117,7 +117,7 @@ fi
 # Start Next.js frontend
 echo -e "${BLUE}⚛️  Starting Next.js frontend server...${NC}"
 cd frontend
-npm run dev > ../nextjs.log 2>&1 &
+pnpm run dev > ../nextjs.log 2>&1 &
 NEXTJS_PID=$!
 cd ..
 

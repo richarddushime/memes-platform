@@ -25,7 +25,7 @@ export default function HeroSection() {
           {isAuthenticated ? (
             <>
               <Link
-                href="/create"
+                href="/generator/create"
                 className="flex items-center space-x-2 bg-white text-indigo-600 font-semibold px-8 py-4 rounded-full shadow-lg hover:bg-gray-100 transition-all transform hover:scale-105"
               >
                 <SparklesIcon className="w-5 h-5" />

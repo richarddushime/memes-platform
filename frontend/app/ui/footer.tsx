@@ -9,7 +9,11 @@ export default function Footer() {
           {/* Brand Section */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
-              <SparklesIcon className="h-8 w-8 text-blue-600" />
+              <img 
+                src="/weblogo.png" 
+                alt="Memes Web App Logo" 
+                className="h-16 w-auto"
+              />
               <span className="text-2xl font-bold text-gray-900">Laugh-It-Out</span>
             </div>
             <p className="text-gray-600 mb-4 max-w-md">
@@ -65,7 +69,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/submit" className="text-gray-600 hover:text-blue-600 transition-colors">
+                <Link href="/generator/create" className="text-gray-600 hover:text-blue-600 transition-colors">
                   Submit Content
                 </Link>
               </li>
@@ -81,16 +85,25 @@ export default function Footer() {
         {/* Bottom Section */}
         <div className="border-t border-gray-200 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center">
           <p className="text-sm text-gray-600">© 2024 Laugh-It-Out App. All rights reserved.</p>
-          <div className="flex space-x-6 mt-4 sm:mt-0">
-            <Link href="/privacy" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
-              Privacy Policy
-            </Link>
-            <Link href="/terms" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
-              Terms of Service
-            </Link>
-            <Link href="/cookies" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
-              Cookie Policy
-            </Link>
+          <div className="flex items-center space-x-6 mt-4 sm:mt-0">
+            <div className="flex space-x-6">
+              <Link href="/privacy" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+                Terms of Service
+              </Link>
+              <Link href="/cookies" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+                Cookie Policy
+              </Link>
+            </div>
+            <div className="flex items-center space-x-2">
+              <img 
+                src="/weblogo.png" 
+                alt="Memes Web App Logo" 
+                className="h-10 w-auto"
+              />
+            </div>
           </div>
         </div>
       </div>
