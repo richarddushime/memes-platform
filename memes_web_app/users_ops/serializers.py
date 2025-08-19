@@ -16,7 +16,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             'username', 'email', 'password', 'password_confirm',
-            'first_name', 'last_name', 'profile_image'
+            'profile_image'
         )
     
     def validate(self, attrs):
@@ -64,36 +64,31 @@ class UserProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
     profile_image_url = serializers.SerializerMethodField()
-    full_name = serializers.SerializerMethodField()
     
     class Meta:
         model = UserProfile
         fields = (
-            'user_id', 'username', 'email', 'full_name',
-            'location', 'birth_date', 'website', 'social_media_links',
+            'user_id', 'username', 'email',
+            'website', 'social_media_links',
             'preferences', 'profile_image_url'
         )
     
     def get_profile_image_url(self, obj):
         return obj.user.get_profile_image_url()
     
-    def get_full_name(self, obj):
-        return obj.user.get_full_name()
-
 
 class UserSerializer(serializers.ModelSerializer):
     """
     Serializer for user information
     """
     profile_image_url = serializers.SerializerMethodField()
-    full_name = serializers.SerializerMethodField()
     meme_count = serializers.SerializerMethodField()
     
     class Meta:
         model = User
         fields = (
-            'user_id', 'username', 'email', 'first_name', 'last_name',
-            'full_name', 'profile_image_url', 'bio', 'is_verified',
+            'user_id', 'username', 'email',
+            'profile_image_url', 'is_verified',
             'total_memes_created', 'total_likes_received', 'meme_count',
             'created_at', 'last_login'
         )
@@ -102,8 +97,6 @@ class UserSerializer(serializers.ModelSerializer):
     def get_profile_image_url(self, obj):
         return obj.get_profile_image_url()
     
-    def get_full_name(self, obj):
-        return obj.get_full_name()
     
     def get_meme_count(self, obj):
         return obj.memes.count()
@@ -147,7 +140,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            'first_name', 'last_name', 'bio', 'profile_image'
+            'profile_image'
         )
     
     def validate_profile_image(self, value):
@@ -165,7 +158,7 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = (
-            'location', 'birth_date', 'website', 
+            'website', 
             'social_media_links', 'preferences'
         )
     

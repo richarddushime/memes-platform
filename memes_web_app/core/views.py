@@ -157,12 +157,50 @@ def search_templates(request):
 
 # Stub implementations for other search endpoints
 @api_view(['GET'])
+@permission_classes([permissions.AllowAny])
 def search_memes(request):
-    return Response([])
+    """Search memes by title, description, or tags"""
+    query = request.query_params.get('q', '')
+    if not query:
+        return Response([])
+    
+    # Import here to avoid circular imports
+    from memes_ops.models import Meme
+    from memes_ops.serializers import MemeListSerializer
+    
+    memes = Meme.objects.filter(
+        Q(title__icontains=query) |
+        Q(description__icontains=query) |
+        Q(tags__contains=[query]) |
+        Q(category__icontains=query),
+        is_approved=True,
+        status='PUBLISHED'
+    )[:20]
+    
+    serializer = MemeListSerializer(memes, many=True, context={'request': request})
+    return Response(serializer.data)
 
 @api_view(['GET'])
+@permission_classes([permissions.AllowAny])
 def search_users(request):
-    return Response([])
+    """Search users by username or name"""
+    query = request.query_params.get('q', '')
+    if not query:
+        return Response([])
+    
+    # Import here to avoid circular imports
+    from users_ops.models import User
+    from users_ops.serializers import UserSerializer
+    
+    users = User.objects.filter(
+        Q(username__icontains=query) |
+        Q(first_name__icontains=query) |
+        Q(last_name__icontains=query),
+        is_active=True
+    )[:20]
+    
+    serializer = UserSerializer(users, many=True, context={'request': request})
+    return Response(serializer.data)
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])

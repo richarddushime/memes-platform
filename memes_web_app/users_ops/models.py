@@ -11,6 +11,10 @@ class User(AbstractUser):
     user_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = models.CharField(max_length=150, unique=True)
     email = models.EmailField(validators=[EmailValidator()], unique=True)
+    
+    # Override first_name and last_name to make them optional
+    first_name = models.CharField(max_length=150, blank=True, null=True)
+    last_name = models.CharField(max_length=150, blank=True, null=True)
     profile_image = models.ImageField(
         upload_to='profile_images/', 
         null=True, 
@@ -20,8 +24,6 @@ class User(AbstractUser):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
-    # Additional fields for meme app functionality
-    bio = models.TextField(max_length=500, blank=True, help_text="User biography")
     is_verified = models.BooleanField(default=False, help_text="Verified user status")
     total_memes_created = models.PositiveIntegerField(default=0)
     total_likes_received = models.PositiveIntegerField(default=0)
@@ -37,12 +39,7 @@ class User(AbstractUser):
     
     def __str__(self):
         return f"{self.username} ({self.email})"
-    
-    def get_full_name(self):
-        """Return the first_name plus the last_name, with a space in between."""
-        full_name = f"{self.first_name} {self.last_name}".strip()
-        return full_name if full_name else self.username
-    
+        
     def get_profile_image_url(self):
         """Return profile image URL or default"""
         if self.profile_image:
@@ -55,8 +52,6 @@ class UserProfile(models.Model):
     Extended user profile information
     """
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-    location = models.CharField(max_length=100, blank=True)
-    birth_date = models.DateField(null=True, blank=True)
     website = models.URLField(blank=True)
     social_media_links = models.JSONField(default=dict, blank=True)
     preferences = models.JSONField(default=dict, blank=True)
@@ -81,6 +76,9 @@ class UserActivity(models.Model):
         ('TEMPLATE_SUBMITTED', 'Template Submitted'),
         ('COMMENT_POSTED', 'Comment Posted'),
         ('PROFILE_UPDATED', 'Profile Updated'),
+        ('LOGIN', 'User Login'),
+        ('LOGOUT', 'User Logout'),
+        ('USER_REGISTERED', 'User Registered'),
     ]
     
     activity_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

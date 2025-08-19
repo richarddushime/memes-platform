@@ -81,12 +81,13 @@ class TemplateListSerializer(serializers.ModelSerializer):
     Lightweight serializer for template lists
     """
     image_url = serializers.SerializerMethodField()
+    name = serializers.CharField(source='template_name', read_only=True)
     submitted_by_username = serializers.CharField(source='submitted_by.username', read_only=True)
     
     class Meta:
         model = Template
         fields = (
-            'template_id', 'template_name', 'image_url', 'category',
+            'template_id', 'name', 'image_url', 'category',
             'usage_count', 'is_featured', 'submitted_by_username', 'created_at'
         )
     

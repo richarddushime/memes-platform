@@ -27,4 +27,9 @@ urlpatterns = [
     # User specific endpoints
     path('my-memes/', views.user_memes, name='user_memes'),
     path('liked-memes/', views.liked_memes, name='liked_memes'),
+    
+    # Collection management endpoints
+    path('collections/<uuid:collection_id>/memes/', views.collection_memes, name='collection_memes'),
+    path('collections/<uuid:collection_id>/memes/<uuid:meme_id>/add/', views.add_meme_to_collection, name='add_meme_to_collection'),
+    path('collections/<uuid:collection_id>/memes/<uuid:meme_id>/remove/', views.remove_meme_from_collection, name='remove_meme_from_collection'),
 ]

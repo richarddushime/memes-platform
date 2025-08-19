@@ -1,5 +1,5 @@
 from django.contrib.auth import login, logout
-from django.db.models import Count, Sum, F
+from django.db.models import Count, Sum, F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from datetime import timedelta
@@ -11,6 +11,8 @@ from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
 from rest_framework_simplejwt.views import TokenRefreshView
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 from .models import User, UserProfile, UserActivity
 from .serializers import (
@@ -37,6 +39,10 @@ class UserViewSet(viewsets.ModelViewSet):
         return [permission() for permission in permission_classes]
     
     def get_queryset(self):
+        # Check if this is a Swagger schema generation request
+        if getattr(self, 'swagger_fake_view', False):
+            return User.objects.none()
+        
         queryset = User.objects.filter(is_active=True)
         search = self.request.query_params.get('search')
         if search:
@@ -95,6 +101,40 @@ class UserActivityViewSet(viewsets.ReadOnlyModelViewSet):
         ).select_related('user').order_by('-created_at')
 
 
+@swagger_auto_schema(
+    method='post',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['username', 'email', 'password', 'password_confirm'],
+        properties={
+            'username': openapi.Schema(type=openapi.TYPE_STRING, description='Username for the new account'),
+            'email': openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_EMAIL, description='Email address'),
+            'password': openapi.Schema(type=openapi.TYPE_STRING, description='Password (min 8 characters)'),
+            'password_confirm': openapi.Schema(type=openapi.TYPE_STRING, description='Password confirmation'),
+            'profile_image': openapi.Schema(type=openapi.TYPE_FILE, description='Optional profile image'),
+        }
+    ),
+    responses={
+        201: openapi.Response(
+            description='User registered successfully',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'message': openapi.Schema(type=openapi.TYPE_STRING),
+                    'user': openapi.Schema(type=openapi.TYPE_OBJECT),
+                    'tokens': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'refresh': openapi.Schema(type=openapi.TYPE_STRING),
+                            'access': openapi.Schema(type=openapi.TYPE_STRING),
+                        }
+                    ),
+                }
+            )
+        ),
+        400: openapi.Response(description='Bad request - validation errors'),
+    }
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def register_user(request):
@@ -112,7 +152,7 @@ def register_user(request):
         # Log activity
         UserActivity.objects.create(
             user=user,
-            activity_type='PROFILE_UPDATED',
+            activity_type='USER_REGISTERED',
             activity_data={'action': 'user_registered'}
         )
         
@@ -124,7 +164,40 @@ def register_user(request):
                 'access': str(access_token),
             }
         }, status=status.HTTP_201_CREATED)
+    else:
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@swagger_auto_schema(
+    method='post',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['email', 'password'],
+        properties={
+            'email': openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_EMAIL, description='Email address'),
+            'password': openapi.Schema(type=openapi.TYPE_STRING, description='Password'),
+        }
+    ),
+    responses={
+        200: openapi.Response(
+            description='Login successful',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'message': openapi.Schema(type=openapi.TYPE_STRING),
+                    'user': openapi.Schema(type=openapi.TYPE_OBJECT),
+                    'tokens': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'refresh': openapi.Schema(type=openapi.TYPE_STRING),
+                            'access': openapi.Schema(type=openapi.TYPE_STRING),
+                        }
+                    ),
+                }
+            )
+        ),
+        400: openapi.Response(description='Bad request - invalid credentials'),
+    }
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_user(request):
@@ -155,6 +228,20 @@ def login_user(request):
     else:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+@swagger_auto_schema(
+    method='post',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['refresh'],
+        properties={
+            'refresh': openapi.Schema(type=openapi.TYPE_STRING, description='Refresh token to blacklist'),
+        }
+    ),
+    responses={
+        200: openapi.Response(description='Logout successful'),
+        400: openapi.Response(description='Bad request - invalid token'),
+    }
+)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_user(request):
@@ -177,6 +264,28 @@ def logout_user(request):
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+@swagger_auto_schema(
+    method='post',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['refresh'],
+        properties={
+            'refresh': openapi.Schema(type=openapi.TYPE_STRING, description='Refresh token'),
+        }
+    ),
+    responses={
+        200: openapi.Response(
+            description='Token refreshed successfully',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'access': openapi.Schema(type=openapi.TYPE_STRING),
+                }
+            )
+        ),
+        400: openapi.Response(description='Bad request - invalid token'),
+    }
+)
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def refresh_token(request):
@@ -272,6 +381,16 @@ def upload_profile_image(request):
 # Stats and activity views
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def get_user_profile(request, user_id):
+    """
+    Get public profile for a specific user
+    """
+    user = get_object_or_404(User, user_id=user_id, is_active=True)
+    serializer = UserSerializer(user, context={'request': request})
+    return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def user_stats(request, user_id):
     """
     Get statistics for a specific user
@@ -279,33 +398,34 @@ def user_stats(request, user_id):
     user = get_object_or_404(User, user_id=user_id, is_active=True)
     
     # Import inside function to avoid circular imports
-    from memes_ops.models import Meme, MemeCollection, MemeTemplate
+    from memes_ops.models import Meme, MemeCollection
+    from core.models import Template
     
     # Calculate stats
     stats = {
-        'total_memes': Meme.objects.filter(user=user, status='PUBLISHED', is_approved=True).count(),
-        'total_likes': Meme.objects.filter(user=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('likes_count'))['total'] or 0,
-        'total_shares': Meme.objects.filter(user=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('shares_count'))['total'] or 0,
-        'total_views': Meme.objects.filter(user=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('views_count'))['total'] or 0,
+        'total_memes': Meme.objects.filter(created_by=user, status='PUBLISHED', is_approved=True).count(),
+        'total_likes': Meme.objects.filter(created_by=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('likes'))['total'] or 0,
+        'total_shares': Meme.objects.filter(created_by=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('shares'))['total'] or 0,
+        'total_views': Meme.objects.filter(created_by=user, status='PUBLISHED', is_approved=True).aggregate(total=Sum('views'))['total'] or 0,
         'total_collections': MemeCollection.objects.filter(user=user, is_public=True).count(),
-        'total_templates_submitted': MemeTemplate.objects.filter(user=user, is_approved=True).count(),
+        'total_templates_submitted': Template.objects.filter(submitted_by=user, is_active=True).count(),
         'join_date': user.created_at,
     }
     
     # Add most liked meme
-    most_liked_meme = Meme.objects.filter(user=user).order_by('-likes_count').first()
+    most_liked_meme = Meme.objects.filter(created_by=user).order_by('-likes').first()
     stats['most_liked_meme'] = {
-        'id': str(most_liked_meme.id) if most_liked_meme else None,
+        'id': str(most_liked_meme.meme_id) if most_liked_meme else None,
         'title': most_liked_meme.title if most_liked_meme else None,
-        'likes_count': most_liked_meme.likes_count if most_liked_meme else 0,
+        'likes_count': most_liked_meme.likes if most_liked_meme else 0,
     } if most_liked_meme else None
     
     # Add most viewed meme
-    most_viewed_meme = Meme.objects.filter(user=user).order_by('-views_count').first()
+    most_viewed_meme = Meme.objects.filter(created_by=user).order_by('-views').first()
     stats['most_viewed_meme'] = {
-        'id': str(most_viewed_meme.id) if most_viewed_meme else None,
+        'id': str(most_viewed_meme.meme_id) if most_viewed_meme else None,
         'title': most_viewed_meme.title if most_viewed_meme else None,
-        'views_count': most_viewed_meme.views_count if most_viewed_meme else 0,
+        'views_count': most_viewed_meme.views if most_viewed_meme else 0,
     } if most_viewed_meme else None
     
     # Recent activity (last 7 days)

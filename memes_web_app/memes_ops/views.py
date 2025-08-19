@@ -5,6 +5,9 @@ from rest_framework.generics import get_object_or_404
 from django.db.models import Count, Q, F
 from django.utils import timezone
 from datetime import timedelta
+from django.db import models
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 from .models import Meme, MemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
 from .serializers import (
     MemeSerializer,
@@ -28,6 +31,10 @@ class MemeViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
+        # Check if this is a Swagger schema generation request
+        if getattr(self, 'swagger_fake_view', False):
+            return Meme.objects.none()
+        
         # Only show approved, published memes to non-owners
         queryset = Meme.objects.filter(
             is_approved=True, 
@@ -71,10 +78,17 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
+        # Check if this is a Swagger schema generation request
+        if getattr(self, 'swagger_fake_view', False):
+            return MemeCollection.objects.none()
+        
         # Show public collections or user's own collections
-        return MemeCollection.objects.filter(
-            Q(is_public=True) | Q(user=self.request.user)
-        ).order_by('-created_at')
+        if self.request.user.is_authenticated:
+            return MemeCollection.objects.filter(
+                Q(is_public=True) | Q(user=self.request.user)
+            ).order_by('-created_at')
+        else:
+            return MemeCollection.objects.filter(is_public=True).order_by('-created_at')
 
     def get_serializer_class(self):
         return MemeCollectionSerializer
@@ -82,6 +96,24 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+@swagger_auto_schema(
+    method='post',
+    manual_parameters=[
+        openapi.Parameter(
+            'meme_id',
+            openapi.IN_PATH,
+            description='UUID of the meme to like',
+            type=openapi.TYPE_STRING,
+            format=openapi.FORMAT_UUID,
+            required=True
+        )
+    ],
+    responses={
+        201: openapi.Response(description='Meme liked successfully'),
+        400: openapi.Response(description='Already liked or bad request'),
+        404: openapi.Response(description='Meme not found'),
+    }
+)
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def like_meme(request, meme_id):
@@ -251,5 +283,62 @@ def liked_memes(request):
         status='PUBLISHED'
     ).order_by('-created_at')
     
+    serializer = MemeListSerializer(memes, many=True, context={'request': request})
+    return Response(serializer.data)
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def add_meme_to_collection(request, collection_id, meme_id):
+    """Add a meme to a collection"""
+    collection = get_object_or_404(MemeCollection, collection_id=collection_id, user=request.user)
+    meme = get_object_or_404(Meme, meme_id=meme_id, status='PUBLISHED', is_approved=True)
+    
+    # Check if meme is already in collection
+    if MemeCollectionItem.objects.filter(collection=collection, meme=meme).exists():
+        return Response(
+            {"detail": "Meme is already in this collection"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Get the next order number
+    max_order = MemeCollectionItem.objects.filter(collection=collection).aggregate(
+        max_order=models.Max('order')
+    )['max_order'] or 0
+    
+    # Add meme to collection
+    MemeCollectionItem.objects.create(
+        collection=collection,
+        meme=meme,
+        order=max_order + 1
+    )
+    
+    return Response({"detail": "Meme added to collection successfully"}, status=status.HTTP_201_CREATED)
+
+@api_view(['DELETE'])
+@permission_classes([permissions.IsAuthenticated])
+def remove_meme_from_collection(request, collection_id, meme_id):
+    """Remove a meme from a collection"""
+    collection = get_object_or_404(MemeCollection, collection_id=collection_id, user=request.user)
+    meme = get_object_or_404(Meme, meme_id=meme_id)
+    
+    # Remove meme from collection
+    MemeCollectionItem.objects.filter(collection=collection, meme=meme).delete()
+    
+    return Response({"detail": "Meme removed from collection successfully"}, status=status.HTTP_200_OK)
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticatedOrReadOnly])
+def collection_memes(request, collection_id):
+    """Get memes in a collection"""
+    collection = get_object_or_404(MemeCollection, collection_id=collection_id)
+    
+    # Check if user can view this collection
+    if not collection.is_public and collection.user != request.user:
+        return Response(
+            {"detail": "You don't have permission to view this collection"},
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    memes = collection.memes.filter(status='PUBLISHED', is_approved=True).order_by('memecollectionitem__order')
     serializer = MemeListSerializer(memes, many=True, context={'request': request})
     return Response(serializer.data)

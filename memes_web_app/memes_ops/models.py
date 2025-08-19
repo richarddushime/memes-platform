@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Count
 from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.utils import timezone
@@ -126,10 +127,6 @@ class Meme(models.Model):
         """Increment share count"""
         self.shares += 1
         self.save(update_fields=['shares'])
-    
-    def increment_views(self):
-        self.views = ('views') + 1
-        self.save(update_fields=['views'])
 
     def get_performance_score(self):
         """Calculate engagement score"""

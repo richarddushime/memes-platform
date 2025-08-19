@@ -26,6 +26,7 @@ urlpatterns = [
     path('profile/upload-image/', views.upload_profile_image, name='upload_profile_image'),
     
     # User stats and activity
+    path('users/<uuid:user_id>/', views.get_user_profile, name='get_user_profile'),
     path('users/<uuid:user_id>/stats/', views.user_stats, name='user_stats'),
     path('users/<uuid:user_id>/activity/', views.user_activity, name='user_activity'),
     path('my-activity/', views.my_activity, name='my_activity'),
