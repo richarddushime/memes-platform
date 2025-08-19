@@ -61,8 +61,8 @@ python manage.py runserver
 **Frontend (Next.js)**
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 ##  Contributing 
