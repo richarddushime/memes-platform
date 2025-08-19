@@ -42,12 +42,18 @@ export default function MemeDetailPage() {
   const [isLiking, setIsLiking] = useState(false);
 
   useEffect(() => {
-    if (memeId) {
+    if (memeId && memeId !== 'undefined') {
       loadMeme();
     }
   }, [memeId]);
 
   const loadMeme = async () => {
+    if (!memeId || memeId === 'undefined') {
+      setError('Invalid meme ID');
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 

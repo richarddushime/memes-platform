@@ -23,7 +23,7 @@ export default function UsersPage() {
       setIsLoading(true);
       // In a real implementation, you would call the API with filters
       const response = await apiClient.getUsers();
-      setUsers(response);
+      setUsers(response.results);
     } catch (error: any) {
       setError(error.message || 'Failed to load users');
     } finally {
@@ -32,9 +32,7 @@ export default function UsersPage() {
   };
 
   const filteredUsers = users.filter(user => 
-    user.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (user.first_name && user.first_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-    (user.last_name && user.last_name.toLowerCase().includes(searchQuery.toLowerCase()))
+    user.username.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const popularUsers = users.slice(0, 5); // Top 5 users by some metric

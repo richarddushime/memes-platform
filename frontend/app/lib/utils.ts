@@ -8,7 +8,13 @@ export function cn(...inputs: ClassValue[]) {
 
 // Format date for display
 export function formatDate(dateString: string): string {
+  if (!dateString) return 'Unknown date';
+  
   const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    return 'Invalid date';
+  }
+  
   return new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
@@ -18,7 +24,13 @@ export function formatDate(dateString: string): string {
 
 // Format relative time (e.g., "2 hours ago")
 export function formatRelativeTime(dateString: string): string {
+  if (!dateString) return 'Unknown time';
+  
   const date = new Date(dateString);
+  if (isNaN(date.getTime())) {
+    return 'Invalid date';
+  }
+  
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 

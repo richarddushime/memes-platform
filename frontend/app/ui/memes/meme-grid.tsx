@@ -77,9 +77,9 @@ export default function MemeGrid({
       {/* Memes Grid */}
       {memes.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {memes.map((meme) => (
+          {memes.map((meme, index) => (
             <MemeCard
-              key={meme.meme_id}
+              key={meme.meme_id || `meme-${index}`}
               meme={meme}
               onLikeChange={handleMemeUpdate}
               showActions={true}

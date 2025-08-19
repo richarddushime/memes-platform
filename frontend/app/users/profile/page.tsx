@@ -20,13 +20,9 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Navbar />
         <main className="flex-1 flex items-center justify-center">
           <LoadingSpinner size="large" />
         </main>
-        <Footer />
-      </div>
     );
   }
 

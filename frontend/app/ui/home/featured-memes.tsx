@@ -21,6 +21,8 @@ export default function FeaturedMemes() {
     try {
       // Get trending memes as featured content
       const trending = await apiClient.getTrendingMemes();
+      console.log('Trending memes response:', trending);
+      console.log('First meme:', trending[0]);
       setFeaturedMemes(trending.slice(0, 6)); // Show only first 6
     } catch (error: any) {
       setError(error.message || 'Failed to load featured memes');
@@ -55,9 +57,9 @@ export default function FeaturedMemes() {
           <>
             {/* Memes Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-              {featuredMemes.map((meme) => (
+              {featuredMemes.map((meme, index) => (
                 <MemeCard
-                  key={meme.meme_id}
+                  key={meme.meme_id || `meme-${index}`}
                   meme={meme}
                   size="medium"
                 />

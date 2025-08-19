@@ -28,8 +28,6 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
   const [error, setError] = useState('');
   
   const [editData, setEditData] = useState({
-    first_name: '',
-    last_name: '',
     bio: '',
   });
 
@@ -50,14 +48,12 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
         // Load current user's profile
         userData = await apiClient.getCurrentUser();
       } else {
-        // Load specific user's profile (this would need to be implemented in the API)
-        userData = await apiClient.getCurrentUser(); // Fallback for now
+        // Load specific user's profile using the public endpoint
+        userData = await apiClient.getUserProfile(userId);
       }
       
       setUser(userData);
       setEditData({
-        first_name: userData.first_name || '',
-        last_name: userData.last_name || '',
         bio: userData.bio || '',
       });
     } catch (error) {
@@ -74,8 +70,6 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
       setIsEditing(false);
       if (user) {
         setEditData({
-          first_name: user.first_name || '',
-          last_name: user.last_name || '',
           bio: user.bio || '',
         });
       }
@@ -130,15 +124,15 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
         <div className="flex items-center space-x-6">
           {/* Profile Image */}
           <div className="relative">
-            {user.profile_image ? (
+            {user.profile_image_url ? (
               <img
-                src={user.profile_image}
+                src={user.profile_image_url}
                 alt={user.username}
                 className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg"
               />
             ) : (
-              <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-white shadow-lg">
-                <UserIcon className="w-12 h-12 text-gray-400" />
+              <div className="w-24 h-24 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center border-4 border-white shadow-lg text-white text-3xl font-bold">
+                {user.username.charAt(0).toUpperCase()}
               </div>
             )}
             
@@ -153,30 +147,9 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
           <div className="flex-1 text-white">
             <div className="flex items-center justify-between">
               <div>
-                {isEditing ? (
-                  <div className="space-y-2">
-                    <div className="flex space-x-2">
-                      <input
-                        name="first_name"
-                        value={editData.first_name}
-                        onChange={handleInputChange}
-                        placeholder="First name"
-                        className="px-3 py-1 text-gray-900 rounded-md text-lg font-semibold"
-                      />
-                      <input
-                        name="last_name"
-                        value={editData.last_name}
-                        onChange={handleInputChange}
-                        placeholder="Last name"
-                        className="px-3 py-1 text-gray-900 rounded-md text-lg font-semibold"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <h1 className="text-2xl font-bold">
-                    {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username}
-                  </h1>
-                )}
+                <h1 className="text-2xl font-bold">
+                  {user.username}
+                </h1>
                 
                 <div className="flex items-center space-x-2 mt-1">
                   <p className="text-indigo-100">@{user.username}</p>

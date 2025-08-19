@@ -12,6 +12,21 @@ interface UserCardProps {
 }
 
 export default function UserCard({ user, showStats = true, size = 'medium' }: UserCardProps) {
+  // Handle case where user is undefined
+  if (!user) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 p-4">
+        <div className="flex items-center space-x-3">
+          <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center">
+            <UserIcon className="w-6 h-6 text-gray-500" />
+          </div>
+          <div className="flex-1">
+            <p className="text-gray-500 text-sm">User not available</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const sizeClasses = {
     small: {
       container: 'p-3',
@@ -43,15 +58,17 @@ export default function UserCard({ user, showStats = true, size = 'medium' }: Us
       <div className={`bg-white rounded-lg border border-gray-200 hover:shadow-md transition-shadow cursor-pointer ${classes.container}`}>
         <div className="flex items-center space-x-3">
           {/* Profile Image */}
-          {user.profile_image ? (
+          {user.profile_image_url ? (
             <img
-              src={user.profile_image}
+              src={user.profile_image_url}
               alt={user.username}
               className={`${classes.image} rounded-full object-cover`}
             />
           ) : (
-            <div className={`${classes.image} bg-gray-200 rounded-full flex items-center justify-center`}>
-              <UserIcon className={`${size === 'small' ? 'w-5 h-5' : size === 'medium' ? 'w-6 h-6' : 'w-8 h-8'} text-gray-500`} />
+            <div className={`${classes.image} bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-white font-bold`}>
+              <span className={`${size === 'small' ? 'text-sm' : size === 'medium' ? 'text-base' : 'text-lg'}`}>
+                {user.username.charAt(0).toUpperCase()}
+              </span>
             </div>
           )}
 
@@ -59,7 +76,7 @@ export default function UserCard({ user, showStats = true, size = 'medium' }: Us
           <div className="flex-1 min-w-0">
             <div className="flex items-center space-x-1">
               <h3 className={`font-semibold text-gray-900 truncate ${classes.name}`}>
-                {`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.username}
+                {user.username}
               </h3>
               {user.is_verified && (
                 <span className="text-blue-500 flex-shrink-0" title="Verified user">✓</span>

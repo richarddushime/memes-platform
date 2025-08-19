@@ -6,38 +6,41 @@ export interface User {
   user_id: string;
   username: string;
   email: string;
-  first_name: string;
-  last_name: string;
-  profile_image?: string;
   bio?: string;
+  profile_image_url?: string;
   is_verified: boolean;
   total_memes_created: number;
   total_likes_received: number;
+  meme_count: number;
   created_at: string;
-  updated_at: string;
+  last_login?: string;
 }
 
 export interface Meme {
   meme_id: string;
   title: string;
-  description: string;
+  description?: string;
   image_url: string;
-  text_overlays: any[];
+  text_overlays?: any[];
   template?: Template;
-  created_by: User;
-  status: 'DRAFT' | 'PUBLISHED' | 'PRIVATE' | 'ARCHIVED' | 'FLAGGED';
+  created_by?: User;
+  created_by_username?: string;
+  created_by_profile_image?: string;
+  status?: 'DRAFT' | 'PUBLISHED' | 'PRIVATE' | 'ARCHIVED' | 'FLAGGED';
   like_count: number;
-  share_count: number;
-  view_count: number;
-  downloads: number;
-  tags: string[];
-  category: string;
+  share_count?: number;
+  view_count?: number;
+  views?: number;
+  shares?: number;
+  downloads?: number;
+  tags?: string[];
+  category?: string;
   is_featured: boolean;
   is_trending: boolean;
-  is_approved: boolean;
+  is_approved?: boolean;
   is_liked_by_user: boolean;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
   published_at?: string;
 }
 
@@ -77,8 +80,8 @@ export interface RegisterData {
   username: string;
   email: string;
   password: string;
-  first_name?: string;
-  last_name?: string;
+  password_confirm: string;
+  profile_image?: File;
 }
 
 // API Error type
@@ -158,22 +161,22 @@ class ApiClient {
   }
 
   // Authentication methods
-  async login(credentials: LoginCredentials): Promise<AuthTokens> {
-    const response = await this.request<AuthTokens>('/auth/token/', {
+  async login(credentials: LoginCredentials): Promise<{ message: string; user: User; tokens: AuthTokens }> {
+    const response = await this.request<{ message: string; user: User; tokens: AuthTokens }>('/auth/login/', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
     
-    this.setToken(response.access);
+    this.setToken(response.tokens.access);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('refresh_token', response.refresh);
+      localStorage.setItem('refresh_token', response.tokens.refresh);
     }
     
     return response;
   }
 
-  async register(userData: RegisterData): Promise<User> {
-    return this.request<User>('/users_ops/auth/register/', {
+  async register(userData: RegisterData): Promise<{ message: string; user: User; tokens: AuthTokens }> {
+    return this.request<{ message: string; user: User; tokens: AuthTokens }>('/auth/register/', {
       method: 'POST',
       body: JSON.stringify(userData),
     });
@@ -188,7 +191,7 @@ class ApiClient {
       throw new Error('No refresh token available');
     }
 
-    const response = await this.request<AuthTokens>('/auth/token/refresh/', {
+    const response = await this.request<AuthTokens>('/auth/refresh/', {
       method: 'POST',
       body: JSON.stringify({ refresh: refreshToken }),
     });
@@ -198,7 +201,7 @@ class ApiClient {
   }
 
   async logout(): Promise<void> {
-    await this.request('/users_ops/auth/logout/', {
+    await this.request('/auth/logout/', {
       method: 'POST',
     });
     this.clearToken();
@@ -206,34 +209,38 @@ class ApiClient {
 
   // User methods
   async getCurrentUser(): Promise<User> {
-    return this.request<User>('/users_ops/profile/me/');
+    return this.request<User>('/profile/me/');
   }
 
   async updateProfile(profileData: Partial<User>): Promise<User> {
-    return this.request<User>('/users_ops/profile/update/', {
-      method: 'PATCH',
+    return this.request<User>('/profile/update/', {
+      method: 'PUT',
       body: JSON.stringify(profileData),
     });
   }
 
   async getUserStats(userId: string): Promise<any> {
-    return this.request(`/users_ops/users/${userId}/stats/`);
+    return this.request(`/users/${userId}/stats/`);
   }
 
   async getUsers(params?: {
     search?: string;
     page?: number;
     limit?: number;
-  }): Promise<User[]> {
+  }): Promise<{ results: User[]; count: number; next?: string; previous?: string }> {
     const searchParams = new URLSearchParams();
     if (params?.search) searchParams.append('search', params.search);
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.limit) searchParams.append('limit', params.limit.toString());
 
     const queryString = searchParams.toString();
-    const endpoint = `/users_ops/users/${queryString ? `?${queryString}` : ''}`;
+    const endpoint = `/users/${queryString ? `?${queryString}` : ''}`;
     
-    return this.request<User[]>(endpoint);
+    return this.request<{ results: User[]; count: number; next?: string; previous?: string }>(endpoint);
+  }
+
+  async getUserProfile(userId: string): Promise<User> {
+    return this.request<User>(`/users/${userId}/`);
   }
 
   // Meme methods
@@ -250,17 +257,17 @@ class ApiClient {
     if (params?.limit) searchParams.append('limit', params.limit.toString());
 
     const queryString = searchParams.toString();
-    const endpoint = `/memes_ops/memes/${queryString ? `?${queryString}` : ''}`;
+    const endpoint = `/memes/${queryString ? `?${queryString}` : ''}`;
     
     return this.request<{ results: Meme[]; count: number; next?: string; previous?: string }>(endpoint);
   }
 
   async getMeme(memeId: string): Promise<Meme> {
-    return this.request<Meme>(`/memes_ops/memes/${memeId}/`);
+    return this.request<Meme>(`/memes/${memeId}/`);
   }
 
   async createMeme(memeData: FormData): Promise<Meme> {
-    const response = await fetch(`${this.baseUrl}/memes_ops/memes/`, {
+    const response = await fetch(`${this.baseUrl}/memes/`, {
       method: 'POST',
       headers: {
         'Authorization': this.accessToken ? `Bearer ${this.accessToken}` : '',
@@ -277,72 +284,155 @@ class ApiClient {
   }
 
   async updateMeme(memeId: string, memeData: Partial<Meme>): Promise<Meme> {
-    return this.request<Meme>(`/memes_ops/memes/${memeId}/`, {
+    return this.request<Meme>(`/memes/${memeId}/`, {
       method: 'PATCH',
       body: JSON.stringify(memeData),
     });
   }
 
   async deleteMeme(memeId: string): Promise<void> {
-    await this.request(`/memes_ops/memes/${memeId}/`, {
+    await this.request(`/memes/${memeId}/`, {
       method: 'DELETE',
     });
   }
 
   async likeMeme(memeId: string): Promise<void> {
-    await this.request(`/memes_ops/memes/${memeId}/like/`, {
+    await this.request(`/memes/${memeId}/like/`, {
       method: 'POST',
     });
   }
 
   async unlikeMeme(memeId: string): Promise<void> {
-    await this.request(`/memes_ops/memes/${memeId}/unlike/`, {
+    await this.request(`/memes/${memeId}/unlike/`, {
       method: 'POST',
     });
   }
 
   async shareMeme(memeId: string): Promise<void> {
-    await this.request(`/memes_ops/memes/${memeId}/share/`, {
+    await this.request(`/memes/${memeId}/share/`, {
       method: 'POST',
     });
   }
 
   async recordView(memeId: string): Promise<void> {
-    await this.request(`/memes_ops/memes/${memeId}/view/`, {
+    await this.request(`/memes/${memeId}/view/`, {
       method: 'POST',
     });
   }
 
   async getTrendingMemes(): Promise<Meme[]> {
-    return this.request<Meme[]>('/memes_ops/trending/');
+    const response = await this.request<Array<{ meme: Meme; trend_score: number; growth_rate: number; time_period: string }>>('/trending/');
+    return response.map(item => item.meme);
   }
 
   async getPopularMemes(): Promise<Meme[]> {
-    return this.request<Meme[]>('/memes_ops/popular/');
+    return this.request<Meme[]>('/popular/');
   }
 
   async getUserMemes(): Promise<Meme[]> {
-    return this.request<Meme[]>('/memes_ops/my-memes/');
+    return this.request<Meme[]>('/my-memes/');
   }
 
   async getLikedMemes(): Promise<Meme[]> {
-    return this.request<Meme[]>('/memes_ops/liked-memes/');
+    return this.request<Meme[]>('/liked-memes/');
   }
 
   // Collection methods
-  async getCollections(): Promise<{ results: MemeCollection[] }> {
-    return this.request<{ results: MemeCollection[] }>('/memes_ops/collections/');
+  async getCollections(): Promise<{ results: MemeCollection[]; count: number; next?: string; previous?: string }> {
+    return this.request<{ results: MemeCollection[]; count: number; next?: string; previous?: string }>('/collections/');
   }
 
   async createCollection(collectionData: Partial<MemeCollection>): Promise<MemeCollection> {
-    return this.request<MemeCollection>('/memes_ops/collections/', {
+    return this.request<MemeCollection>('/collections/', {
       method: 'POST',
       body: JSON.stringify(collectionData),
     });
   }
 
-  async getTemplates(): Promise<Template[]> {
-    return this.request<Template[]>('/core/templates/');
+  async getCollection(collectionId: string): Promise<MemeCollection> {
+    return this.request<MemeCollection>(`/collections/${collectionId}/`);
+  }
+
+  async updateCollection(collectionId: string, collectionData: Partial<MemeCollection>): Promise<MemeCollection> {
+    return this.request<MemeCollection>(`/collections/${collectionId}/`, {
+      method: 'PUT',
+      body: JSON.stringify(collectionData),
+    });
+  }
+
+  async deleteCollection(collectionId: string): Promise<void> {
+    await this.request(`/collections/${collectionId}/`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getCollectionMemes(collectionId: string): Promise<Meme[]> {
+    return this.request<Meme[]>(`/collections/${collectionId}/memes/`);
+  }
+
+  async addMemeToCollection(collectionId: string, memeId: string): Promise<void> {
+    await this.request(`/collections/${collectionId}/memes/${memeId}/add/`, {
+      method: 'POST',
+    });
+  }
+
+  async removeMemeFromCollection(collectionId: string, memeId: string): Promise<void> {
+    await this.request(`/collections/${collectionId}/memes/${memeId}/remove/`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Template methods
+  async getTemplates(): Promise<{ results: Template[]; count: number; next?: string; previous?: string }> {
+    return this.request<{ results: Template[]; count: number; next?: string; previous?: string }>('/templates/');
+  }
+
+  async getTemplate(templateId: string): Promise<Template> {
+    return this.request<Template>(`/templates/${templateId}/`);
+  }
+
+  async createTemplate(templateData: FormData): Promise<Template> {
+    const response = await fetch(`${this.baseUrl}/templates/`, {
+      method: 'POST',
+      headers: {
+        'Authorization': this.accessToken ? `Bearer ${this.accessToken}` : '',
+      },
+      body: templateData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
+  async getFeaturedTemplates(): Promise<Template[]> {
+    return this.request<Template[]>('/templates/featured/');
+  }
+
+  async getPopularTemplates(): Promise<Template[]> {
+    return this.request<Template[]>('/templates/popular/');
+  }
+
+  async useTemplate(templateId: string): Promise<Template> {
+    return this.request<Template>(`/templates/${templateId}/use/`, {
+      method: 'POST',
+    });
+  }
+
+  // Search methods
+  async searchMemes(query: string): Promise<Meme[]> {
+    return this.request<Meme[]>(`/search/memes/?q=${encodeURIComponent(query)}`);
+  }
+
+  async searchTemplates(query: string): Promise<Template[]> {
+    return this.request<Template[]>(`/search/templates/?q=${encodeURIComponent(query)}`);
+  }
+
+  async searchUsers(query: string): Promise<User[]> {
+    return this.request<User[]>(`/search/users/?q=${encodeURIComponent(query)}`);
   }
 }
 

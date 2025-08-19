@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient, Template } from '@/app/lib/api';
 import { isValidImageFile, formatFileSize } from '@/app/lib/utils';
@@ -37,14 +37,14 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
   const [error, setError] = useState('');
 
   // Load templates on component mount
-  useState(() => {
+  useEffect(() => {
     loadTemplates();
-  });
+  }, []);
 
   const loadTemplates = async () => {
     try {
       const templatesData = await apiClient.getTemplates();
-      setTemplates(templatesData);
+      setTemplates(templatesData.results);
     } catch (error) {
       console.error('Failed to load templates:', error);
     }
@@ -150,6 +150,8 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       }
 
       const newMeme = await apiClient.createMeme(uploadData);
+      console.log('Created meme response:', newMeme);
+      console.log('Meme ID:', newMeme.meme_id);
       onSuccess?.(newMeme.meme_id);
     } catch (error: any) {
       setError(error.message || 'Failed to upload meme');

@@ -30,8 +30,8 @@ export default function MemeCard({
   size = 'medium' 
 }: MemeCardProps) {
   const { isAuthenticated } = useAuth();
-  const [isLiked, setIsLiked] = useState(meme.is_liked_by_user);
-  const [likeCount, setLikeCount] = useState(meme.like_count);
+  const [isLiked, setIsLiked] = useState(meme.is_liked_by_user || false);
+  const [likeCount, setLikeCount] = useState(meme.like_count || 0);
   const [isLiking, setIsLiking] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
 
@@ -71,6 +71,11 @@ export default function MemeCard({
   };
 
   const handleView = async () => {
+    if (!meme.meme_id) {
+      console.warn('Cannot record view: meme_id is undefined');
+      return;
+    }
+    
     try {
       await apiClient.recordView(meme.meme_id);
     } catch (error) {
@@ -94,10 +99,10 @@ export default function MemeCard({
     <div className={`bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow duration-200 ${cardSizeClasses[size]}`}>
       {/* Meme Image */}
       <div className={`relative ${imageSizeClasses[size]} bg-gray-100`}>
-        <Link href={`/memes/${meme.meme_id}`} onClick={handleView}>
+        <Link href={`/memes/${meme.meme_id || 'unknown'}`} onClick={handleView}>
           <img
-            src={meme.image_url}
-            alt={meme.title}
+            src={meme.image_url || '/placeholder-meme.jpg'}
+            alt={meme.title || 'Meme'}
             className="w-full h-full object-cover cursor-pointer hover:opacity-95 transition-opacity"
             loading="lazy"
           />
@@ -132,9 +137,9 @@ export default function MemeCard({
       {/* Card Content */}
       <div className="p-4">
         {/* Title */}
-        <Link href={`/memes/${meme.meme_id}`}>
+        <Link href={`/memes/${meme.meme_id || 'unknown'}`}>
           <h3 className="text-lg font-semibold text-gray-900 mb-2 hover:text-indigo-600 transition-colors cursor-pointer line-clamp-2">
-            {meme.title}
+            {meme.title || 'Untitled Meme'}
           </h3>
         </Link>
 
@@ -146,7 +151,7 @@ export default function MemeCard({
         )}
 
         {/* Tags */}
-        {meme.tags && meme.tags.length > 0 && (
+        {meme.tags && Array.isArray(meme.tags) && meme.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-3">
             {meme.tags.slice(0, 3).map((tag, index) => (
               <span
@@ -166,28 +171,52 @@ export default function MemeCard({
 
         {/* Creator info */}
         <div className="flex items-center justify-between mb-3">
-          <Link 
-            href={`/users/${meme.created_by.user_id}`}
-            className="flex items-center space-x-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            {meme.created_by.profile_image ? (
-              <img
-                src={meme.created_by.profile_image}
-                alt={meme.created_by.username}
-                className="w-6 h-6 rounded-full object-cover"
-              />
-            ) : (
-              <div className="w-6 h-6 bg-gray-300 rounded-full flex items-center justify-center">
-                <UserIcon className="w-4 h-4 text-gray-600" />
+          {meme.created_by ? (
+            <Link 
+              href={`/users/${meme.created_by.user_id}`}
+              className="flex items-center space-x-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+            >
+              {meme.created_by.profile_image_url ? (
+                <img
+                  src={meme.created_by.profile_image_url}
+                  alt={meme.created_by.username}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-6 h-6 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                  {meme.created_by.username.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span>{meme.created_by.username}</span>
+              {meme.created_by.is_verified && (
+                <span className="text-blue-500">✓</span>
+              )}
+            </Link>
+          ) : meme.created_by_username ? (
+            <div className="flex items-center space-x-2 text-sm text-gray-600">
+              {meme.created_by_profile_image ? (
+                <img
+                  src={meme.created_by_profile_image}
+                  alt={meme.created_by_username}
+                  className="w-6 h-6 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-6 h-6 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                  {meme.created_by_username.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span>{meme.created_by_username}</span>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2 text-sm text-gray-500">
+              <div className="w-6 h-6 bg-gradient-to-br from-gray-400 to-gray-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                ?
               </div>
-            )}
-            <span>{meme.created_by.username}</span>
-            {meme.created_by.is_verified && (
-              <span className="text-blue-500">✓</span>
-            )}
-          </Link>
+              <span>Unknown User</span>
+            </div>
+          )}
           <span className="text-xs text-gray-500">
-            {formatRelativeTime(meme.created_at)}
+            {formatRelativeTime(meme.created_at || '')}
           </span>
         </div>
 
@@ -220,7 +249,7 @@ export default function MemeCard({
                   className="flex items-center space-x-1 text-sm text-gray-500 hover:text-gray-700 transition-colors"
                 >
                   <ShareIcon className="w-5 h-5" />
-                  <span>{formatLargeNumber(meme.share_count)}</span>
+                  <span>{formatLargeNumber(meme.share_count || meme.shares || 0)}</span>
                 </button>
 
                 {/* Share dropdown */}
@@ -239,14 +268,14 @@ export default function MemeCard({
               {/* View count */}
               <div className="flex items-center space-x-1 text-sm text-gray-500">
                 <EyeIcon className="w-5 h-5" />
-                <span>{formatLargeNumber(meme.view_count)}</span>
+                <span>{formatLargeNumber(meme.view_count || meme.views || 0)}</span>
               </div>
             </div>
 
             {/* Download count */}
             <div className="flex items-center space-x-1 text-sm text-gray-500">
               <ArrowDownTrayIcon className="w-5 h-5" />
-              <span>{formatLargeNumber(meme.downloads)}</span>
+              <span>{formatLargeNumber(meme.downloads || 0)}</span>
             </div>
           </div>
         )}

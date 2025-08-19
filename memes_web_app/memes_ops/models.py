@@ -104,6 +104,10 @@ class Meme(models.Model):
     def get_image_url(self):
         """Return the appropriate image URL"""
         if self.image:
+            # Return full URL for development
+            from django.conf import settings
+            if settings.DEBUG:
+                return f"http://localhost:8000{self.image.url}"
             return self.image.url
         return self.image_url or ''
     

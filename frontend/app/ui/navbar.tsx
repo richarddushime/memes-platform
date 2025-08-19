@@ -13,6 +13,7 @@ import {
   PlusIcon,
   HeartIcon,
   PhotoIcon,
+  UserGroupIcon,
 } from "@heroicons/react/24/outline"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -20,22 +21,23 @@ import { useState } from "react"
 import clsx from "clsx"
 import { useAuth } from "@/app/lib/auth-provider"
 
-// Navigation links for the Laugh-It-Out App
+// Navigation links for the Memes Web App
 const publicLinks = [
   { name: "Home", href: "/", icon: HomeIcon },
-  { name: "Browse", href: "/memes", icon: PhotoIcon },
-  { name: "Trending", href: "/trending", icon: SparklesIcon },
+  { name: "Browse Memes", href: "/memes", icon: PhotoIcon },
+  { name: "Trending", href: "/memes/trending", icon: SparklesIcon },
   { name: "About", href: "/about", icon: InformationCircleIcon },
   { name: "Contact", href: "/contact", icon: EnvelopeIcon },
 ]
 
 const authenticatedLinks = [
   { name: "Home", href: "/", icon: HomeIcon },
-  { name: "Browse", href: "/memes", icon: PhotoIcon },
-  { name: "Trending", href: "/trending", icon: SparklesIcon },
-  { name: "Create", href: "/create", icon: PlusIcon },
-  { name: "My Memes", href: "/my-memes", icon: UserIcon },
-  { name: "Liked", href: "/liked", icon: HeartIcon },
+  { name: "Browse Memes", href: "/memes", icon: PhotoIcon },
+  { name: "Trending", href: "/memes/trending", icon: SparklesIcon },
+  { name: "Create Meme", href: "/generator/create", icon: PlusIcon },
+  { name: "My Memes", href: "/memes/my-memes", icon: UserIcon },
+  { name: "Liked Memes", href: "/memes/liked", icon: HeartIcon },
+  { name: "Users", href: "/users", icon: UserGroupIcon },
 ]
 
 export default function Navbar() {
@@ -59,7 +61,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Brand/Logo */}
           <Link href="/" className="text-xl font-bold text-blue-600 hover:text-blue-700 transition-colors">
-            Laugh-It-Out App
+            Memes Web App
           </Link>
 
           {/* Desktop Navigation */}
@@ -92,18 +94,18 @@ export default function Navbar() {
               {isAuthenticated ? (
                 <div className="flex items-center space-x-3">
                   <Link
-                    href="/profile"
+                    href="/users/profile"
                     className="flex items-center space-x-2 text-sm font-medium text-gray-700 hover:text-gray-900"
                   >
-                    {user?.profile_image ? (
+                    {user?.profile_image_url ? (
                       <img
-                        src={user.profile_image}
+                        src={user.profile_image_url}
                         alt={user.username}
                         className="w-8 h-8 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                        <UserIcon className="w-5 h-5 text-gray-600" />
+                      <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        {user?.username?.charAt(0).toUpperCase() || 'U'}
                       </div>
                     )}
                     <span className="hidden lg:block">{user?.username}</span>
@@ -178,7 +180,7 @@ export default function Navbar() {
                 {isAuthenticated ? (
                   <div className="space-y-2">
                     <Link
-                      href="/profile"
+                      href="/users/profile"
                       onClick={() => setIsOpen(false)}
                       className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                     >

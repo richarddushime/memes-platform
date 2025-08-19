@@ -19,7 +19,14 @@ export default function CreatePage() {
   }, [isAuthenticated, isLoading, router]);
 
   const handleSuccess = (memeId: string) => {
-    router.push(`/memes/${memeId}`);
+    console.log('Success handler called with memeId:', memeId);
+    if (memeId && memeId !== 'undefined') {
+      router.push(`/memes/${memeId}`);
+    } else {
+      console.error('Invalid meme ID received:', memeId);
+      // Redirect to memes page instead
+      router.push('/memes');
+    }
   };
 
   const handleCancel = () => {

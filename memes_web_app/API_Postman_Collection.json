@@ -1,0 +1,1358 @@
+{
+	"info": {
+		"_postman_id": "memes-web-app-api",
+		"name": "Memes Web App API",
+		"description": "Complete API collection for the Memes Web Application with authentication, memes, users, templates, and collections endpoints.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "memes-web-app"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"testuser\",\n    \"email\": \"test@example.com\",\n    \"password\": \"testpass123\",\n    \"password_confirm\": \"testpass123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"register",
+								""
+							]
+						},
+						"description": "Register a new user account"
+					},
+					"response": []
+				},
+				{
+					"name": "Login User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"test@example.com\",\n    \"password\": \"testpass123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login",
+								""
+							]
+						},
+						"description": "Login with email and password"
+					},
+					"response": []
+				},
+				{
+					"name": "Refresh Token",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"refresh\": \"{{refresh_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/refresh/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"refresh",
+								""
+							]
+						},
+						"description": "Refresh access token using refresh token"
+					},
+					"response": []
+				},
+				{
+					"name": "Logout User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"refresh\": \"{{refresh_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/logout/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"logout",
+								""
+							]
+						},
+						"description": "Logout and blacklist refresh token"
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication endpoints for user registration, login, logout, and token refresh"
+		},
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Get Current User Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/profile/me/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"profile",
+								"me",
+								""
+							]
+						},
+						"description": "Get current authenticated user's profile"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Current User Profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"updated_username\",\n    \"email\": \"updated@example.com\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/profile/update/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"profile",
+								"update",
+								""
+							]
+						},
+						"description": "Update current user's profile information"
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/?page=1&limit=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "10"
+								}
+							]
+						},
+						"description": "Get paginated list of users"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								""
+							]
+						},
+						"description": "Get specific user's profile by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Stats",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/stats/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"stats",
+								""
+							]
+						},
+						"description": "Get user statistics (memes created, likes received, etc.)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User Activity",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/{{user_id}}/activity/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"{{user_id}}",
+								"activity",
+								""
+							]
+						},
+						"description": "Get user activity history"
+					},
+					"response": []
+				}
+			],
+			"description": "User management endpoints for profiles, stats, and activity"
+		},
+		{
+			"name": "Memes",
+			"item": [
+				{
+					"name": "Get All Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/?page=1&limit=12",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "12"
+								}
+							]
+						},
+						"description": "Get paginated list of memes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Single Meme",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								""
+							]
+						},
+						"description": "Get specific meme by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Meme",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "My Awesome Meme",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "This is a funny meme",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "category",
+									"value": "funny",
+									"type": "text"
+								},
+								{
+									"key": "tags",
+									"value": "[\"funny\", \"meme\"]",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/memes/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								""
+							]
+						},
+						"description": "Create a new meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Meme",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Updated Meme Title\",\n    \"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								""
+							]
+						},
+						"description": "Update existing meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Meme",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								""
+							]
+						},
+						"description": "Delete a meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Like Meme",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/like/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								"like",
+								""
+							]
+						},
+						"description": "Like a meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Unlike Meme",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/unlike/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								"unlike",
+								""
+							]
+						},
+						"description": "Unlike a meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Share Meme",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/share/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								"share",
+								""
+							]
+						},
+						"description": "Share a meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Record Meme View",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/memes/{{meme_id}}/view/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"memes",
+								"{{meme_id}}",
+								"view",
+								""
+							]
+						},
+						"description": "Record a view for a meme"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Trending Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/trending/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"trending",
+								""
+							]
+						},
+						"description": "Get trending memes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Popular Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/popular/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"popular",
+								""
+							]
+						},
+						"description": "Get popular memes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get User's Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/my-memes/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"my-memes",
+								""
+							]
+						},
+						"description": "Get current user's memes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Liked Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/liked-memes/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"liked-memes",
+								""
+							]
+						},
+						"description": "Get memes liked by current user"
+					},
+					"response": []
+				}
+			],
+			"description": "Meme management endpoints for CRUD operations and interactions"
+		},
+		{
+			"name": "Collections",
+			"item": [
+				{
+					"name": "Get All Collections",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/?page=1&limit=10",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "10"
+								}
+							]
+						},
+						"description": "Get paginated list of collections"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Single Collection",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								""
+							]
+						},
+						"description": "Get specific collection by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Collection",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"My Favorite Memes\",\n    \"description\": \"A collection of my favorite memes\",\n    \"is_public\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/collections/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								""
+							]
+						},
+						"description": "Create a new collection"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Collection",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Collection Name\",\n    \"description\": \"Updated description\",\n    \"is_public\": false\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								""
+							]
+						},
+						"description": "Update existing collection"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Collection",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								""
+							]
+						},
+						"description": "Delete a collection"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Collection Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/memes/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								"memes",
+								""
+							]
+						},
+						"description": "Get all memes in a collection"
+					},
+					"response": []
+				},
+				{
+					"name": "Add Meme to Collection",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/memes/{{meme_id}}/add/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								"memes",
+								"{{meme_id}}",
+								"add",
+								""
+							]
+						},
+						"description": "Add a meme to a collection"
+					},
+					"response": []
+				},
+				{
+					"name": "Remove Meme from Collection",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/collections/{{collection_id}}/memes/{{meme_id}}/remove/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"collections",
+								"{{collection_id}}",
+								"memes",
+								"{{meme_id}}",
+								"remove",
+								""
+							]
+						},
+						"description": "Remove a meme from a collection"
+					},
+					"response": []
+				}
+			],
+			"description": "Collection management endpoints for organizing memes"
+		},
+		{
+			"name": "Templates",
+			"item": [
+				{
+					"name": "Get All Templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/templates/?page=1&limit=12",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								""
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "12"
+								}
+							]
+						},
+						"description": "Get paginated list of templates"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Single Template",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/templates/{{template_id}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								"{{template_id}}",
+								""
+							]
+						},
+						"description": "Get specific template by ID"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Template",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "template_name",
+									"value": "Funny Template",
+									"type": "text"
+								},
+								{
+									"key": "description",
+									"value": "A funny template for memes",
+									"type": "text"
+								},
+								{
+									"key": "image",
+									"type": "file",
+									"src": []
+								},
+								{
+									"key": "category",
+									"value": "funny",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/templates/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								""
+							]
+						},
+						"description": "Create a new template"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Featured Templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/templates/featured/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								"featured",
+								""
+							]
+						},
+						"description": "Get featured templates"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Popular Templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/templates/popular/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								"popular",
+								""
+							]
+						},
+						"description": "Get popular templates"
+					},
+					"response": []
+				},
+				{
+					"name": "Use Template",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/templates/{{template_id}}/use/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"templates",
+								"{{template_id}}",
+								"use",
+								""
+							]
+						},
+						"description": "Use a template (increments usage count)"
+					},
+					"response": []
+				}
+			],
+			"description": "Template management endpoints for meme templates"
+		},
+		{
+			"name": "Search",
+			"item": [
+				{
+					"name": "Search Memes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/search/memes/?q=funny",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"search",
+								"memes",
+								""
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "funny"
+								}
+							]
+						},
+						"description": "Search memes by title, description, or tags"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Templates",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/search/templates/?q=funny",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"search",
+								"templates",
+								""
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "funny"
+								}
+							]
+						},
+						"description": "Search templates by name or description"
+					},
+					"response": []
+				},
+				{
+					"name": "Search Users",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/search/users/?q=john",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"search",
+								"users",
+								""
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "john"
+								}
+							]
+						},
+						"description": "Search users by username or name"
+					},
+					"response": []
+				}
+			],
+			"description": "Search functionality for memes, templates, and users"
+		},
+		{
+			"name": "Categories",
+			"item": [
+				{
+					"name": "Get All Categories",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/categories/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"categories",
+								""
+							]
+						},
+						"description": "Get all template categories"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Category Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/categories/{{category_slug}}/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"categories",
+								"{{category_slug}}",
+								""
+							]
+						},
+						"description": "Get specific category details"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Templates by Category",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/categories/{{category_slug}}/templates/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"categories",
+								"{{category_slug}}",
+								"templates",
+								""
+							]
+						},
+						"description": "Get all templates in a specific category"
+					},
+					"response": []
+				}
+			],
+			"description": "Category management endpoints for organizing templates"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "meme_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "collection_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "template_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "category_slug",
+			"value": "funny",
+			"type": "string"
+		}
+	]
+}

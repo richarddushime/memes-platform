@@ -60,6 +60,10 @@ class Template(models.Model):
     def get_image_url(self):
         """Return the appropriate image URL"""
         if self.template_image:
+            # Return full URL for development
+            from django.conf import settings
+            if settings.DEBUG:
+                return f"http://localhost:8000{self.template_image.url}"
             return self.template_image.url
         return self.template_image_url or ''
     

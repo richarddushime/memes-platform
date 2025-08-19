@@ -43,8 +43,12 @@ class User(AbstractUser):
     def get_profile_image_url(self):
         """Return profile image URL or default"""
         if self.profile_image:
+            # Return full URL for development
+            from django.conf import settings
+            if settings.DEBUG:
+                return f"http://localhost:8000{self.profile_image.url}"
             return self.profile_image.url
-        return '/static/images/default_profile.png'
+        return None  # Return None to indicate no profile image
 
 
 class UserProfile(models.Model):
