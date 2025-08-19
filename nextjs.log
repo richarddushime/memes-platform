@@ -81,3 +81,28 @@
  GET /memes 200 in 68ms
  GET /memes 200 in 28ms
  GET /memes 200 in 15ms
+ ✓ Compiled /memes in 17ms
+ GET /memes 200 in 99ms
+ GET /memes 200 in 48ms
+ GET /memes 200 in 23ms
+ GET /memes 200 in 19ms
+ GET /memes 200 in 19ms
+ GET /memes 200 in 19ms
+ GET /memes 200 in 19ms
+ GET /favicon.ico?favicon.45db1c09.ico 200 in 245ms
+ GET /memes 200 in 149ms
+ GET /favicon.ico?favicon.45db1c09.ico 200 in 219ms
+ ✓ Compiled /memes in 17ms
+ GET /memes 200 in 96ms
+ GET /memes 200 in 47ms
+ GET /memes 200 in 22ms
+ GET /memes 200 in 21ms
+ GET /memes 200 in 19ms
+ GET /memes 200 in 17ms
+ GET /memes 200 in 22ms
+ GET /favicon.ico?favicon.45db1c09.ico 200 in 220ms
+ ✓ Compiled /memes in 30ms
+ GET /memes 200 in 483ms
+ GET /memes 200 in 40ms
+ GET /memes 200 in 229ms
+ GET /memes 200 in 79ms

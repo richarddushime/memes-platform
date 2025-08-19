@@ -80,3 +80,10 @@ Watching for file changes with StatReloader
 "GET /media/memes/devhumor.png HTTP/1.1" 304 0
 "OPTIONS /api/memes/aef15370-6adc-4c0f-b7e8-98f985d2dcde/like/ HTTP/1.1" 200 0
 "POST /api/memes/aef15370-6adc-4c0f-b7e8-98f985d2dcde/like/ HTTP/1.1" 201 36
+"GET /api/profile/me/ HTTP/1.1" 200 260
+"GET /api/memes/?page=1&limit=12 HTTP/1.1" 200 1034
+"GET /media/memes/devhumor.png HTTP/1.1" 304 0
+"GET /api/profile/me/ HTTP/1.1" 200 260
+"GET /api/memes/?page=1&limit=12 HTTP/1.1" 200 1034
+"GET /api/profile/me/ HTTP/1.1" 200 260
+"GET /api/memes/?page=1&limit=12 HTTP/1.1" 200 1034
