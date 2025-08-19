@@ -61,7 +61,7 @@ export default function MemeDetailPage() {
       const memeData = await apiClient.getMeme(memeId);
       setMeme(memeData);
       setIsLiked(memeData.is_liked_by_user);
-      setLikeCount(memeData.like_count);
+      setLikeCount(memeData.like_count || 0);
       
       // Record view
       await apiClient.recordView(memeId);

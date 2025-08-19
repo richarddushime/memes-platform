@@ -106,3 +106,34 @@
  GET /memes 200 in 40ms
  GET /memes 200 in 229ms
  GET /memes 200 in 79ms
+ ✓ Compiled /users in 46ms
+ GET /users 200 in 139ms
+ ✓ Compiled /memes/my-memes in 135ms
+ GET /memes/my-memes 200 in 157ms
+ ✓ Compiled /memes/[id] in 28ms
+ GET /memes/aef15370-6adc-4c0f-b7e8-98f985d2dcde 200 in 104ms
+ GET /memes/c7e433f9-fe02-4e1f-96db-bd6f2e701372 200 in 46ms
+ GET /memes/48a08ce2-9509-4957-88f2-5d659f527262 200 in 46ms
+ ✓ Compiled in 81ms
+ ✓ Compiled in 86ms
+ ✓ Compiled in 49ms
+ ✓ Compiled in 46ms
+ ✓ Compiled in 40ms
+ GET /memes/my-memes 200 in 201ms
+ GET /memes/aef15370-6adc-4c0f-b7e8-98f985d2dcde 200 in 81ms
+ ✓ Compiled /_not-found/page in 115ms
+ GET /create 404 in 150ms
+ GET /create 404 in 49ms
+ GET /memes/my-memes 200 in 73ms
+ ✓ Compiled in 116ms
+ ✓ Compiled in 43ms
+ ✓ Compiled /generator/create in 25ms
+ GET /generator/create 200 in 100ms
+ ✓ Compiled in 50ms
+ GET /memes/my-memes 200 in 79ms
+ GET /memes/my-memes 200 in 49ms
+ GET /memes/my-memes 200 in 25ms
+ GET /memes/my-memes 200 in 113ms
+ ✓ Compiled / in 32ms
+ GET / 200 in 103ms
+ GET /generator/create 200 in 79ms

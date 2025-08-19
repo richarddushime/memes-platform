@@ -69,7 +69,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/submit" className="text-gray-600 hover:text-blue-600 transition-colors">
+                <Link href="/generator/create" className="text-gray-600 hover:text-blue-600 transition-colors">
                   Submit Content
                 </Link>
               </li>
