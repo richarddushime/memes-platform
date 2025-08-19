@@ -12,6 +12,59 @@ Welcome to – a fun and interactive platform for sharing and discovering memes!
 
 <img src="docs/images/why-so-serious.png" alt="Contribution Guide">
 
+## 🚀 Quick Start
+
+### Prerequisites
+- Python 3.8+
+- Node.js 16+
+- npm or yarn
+
+### Running the Application
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd memes-web-app
+   ```
+
+2. **Start both servers with one command**
+   ```bash
+   ./start-app
+   ```
+
+   This will:
+   - ✅ Check and install Python dependencies
+   - ✅ Check and install Node.js dependencies
+   - ✅ Start Django backend on http://localhost:8000
+   - ✅ Start Next.js frontend on http://localhost:3000
+   - ✅ Show live logs from both servers
+
+3. **Access the application**
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:8000/api/
+   - Admin Panel: http://localhost:8000/admin/
+   - API Documentation: http://localhost:8000/swagger/
+
+### Manual Setup (Alternative)
+
+If you prefer to run servers separately:
+
+**Backend (Django)**
+```bash
+cd memes_web_app
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py runserver
+```
+
+**Frontend (Next.js)**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
 ##  Contributing 
 
 We ❤️ contributions! Follow our [CONTRIBUTING guidelines](/docs/contributing.md) to get started.
