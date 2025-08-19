@@ -60,8 +60,12 @@ export default function Navbar() {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Brand/Logo */}
-          <Link href="/" className="text-xl font-bold text-blue-600 hover:text-blue-700 transition-colors">
-            Memes Web App
+          <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
+            <img 
+              src="/weblogo.png" 
+              alt="Logo" 
+              className="h-24 w-auto"
+            />
           </Link>
 
           {/* Desktop Navigation */}
