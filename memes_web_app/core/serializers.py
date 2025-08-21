@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Template, TemplateCategory, Contribution, AppSettings
+from .models import Template, TemplateCategory, Contribution, AppSettings, ContactForm
 from users_ops.serializers import UserSerializer
 
 
@@ -152,11 +152,29 @@ class AppSettingsSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = AppSettings
-        fields = (
-            'id', 'key', 'value', 'description', 'is_active',
-            'created_at', 'updated_at'
-        )
-        read_only_fields = ('id', 'created_at', 'updated_at')
+        fields = ['key', 'value', 'description', 'is_active', 'created_at', 'updated_at']
+        read_only_fields = ['created_at', 'updated_at']
+
+
+class ContactFormSerializer(serializers.ModelSerializer):
+    """
+    Serializer for contact form submissions
+    """
+    class Meta:
+        model = ContactForm
+        fields = ['name', 'email', 'subject', 'message']
+    
+    def validate_email(self, value):
+        """Validate email format"""
+        if not value or '@' not in value:
+            raise serializers.ValidationError("Please enter a valid email address.")
+        return value
+    
+    def validate_message(self, value):
+        """Validate message length"""
+        if len(value.strip()) < 10:
+            raise serializers.ValidationError("Message must be at least 10 characters long.")
+        return value
 
 
 class SearchResultSerializer(serializers.Serializer):

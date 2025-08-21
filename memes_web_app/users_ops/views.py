@@ -13,12 +13,14 @@ from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
+from django.utils.crypto import get_random_string
 
-from .models import User, UserProfile, UserActivity
+from .models import User, UserProfile, UserActivity, PasswordResetToken
 from .serializers import (
     UserRegistrationSerializer, UserLoginSerializer, UserSerializer,
     UserProfileSerializer, UserStatsSerializer, UserActivitySerializer,
-    UserUpdateSerializer, ProfileUpdateSerializer, PasswordChangeSerializer
+    UserUpdateSerializer, ProfileUpdateSerializer, PasswordChangeSerializer,
+    PasswordResetRequestSerializer, PasswordResetTokenSerializer, PasswordResetSerializer
 )
 
 
@@ -513,3 +515,116 @@ def unfollow_user(request, user_id):
         'message': f'You have unfollowed {target_user.username}',
         'follower_count': target_user.followers.count()
     })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def request_password_reset(request):
+    """Request a password reset for a user"""
+    serializer = PasswordResetRequestSerializer(data=request.data)
+    if serializer.is_valid():
+        email = serializer.validated_data['email']
+        user = User.objects.get(email=email)
+        
+        # Generate a secure token
+        token = get_random_string(64)
+        expires_at = timezone.now() + timedelta(hours=24)  # Token expires in 24 hours
+        
+        # Create or update the reset token
+        reset_token, created = PasswordResetToken.objects.get_or_create(
+            user=user,
+            defaults={
+                'token': token,
+                'expires_at': expires_at
+            }
+        )
+        
+        if not created:
+            # Update existing token
+            reset_token.token = token
+            reset_token.expires_at = expires_at
+            reset_token.is_used = False
+            reset_token.save()
+        
+        # Log the activity
+        UserActivity.objects.create(
+            user=user,
+            activity_type='PASSWORD_RESET_REQUESTED',
+            activity_data={'action': 'password_reset_requested'}
+        )
+        
+        # In a real application, you would send an email here
+        # For development, we'll return the token in the response
+        reset_url = f"http://localhost:3000/users/reset-password?token={token}"
+        
+        return Response({
+            'message': 'Password reset email sent successfully.',
+            'success': True,
+            'reset_url': reset_url  # Remove this in production
+        }, status=status.HTTP_200_OK)
+    else:
+        return Response({
+            'message': 'Please correct the errors below.',
+            'errors': serializer.errors,
+            'success': False
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def validate_reset_token(request):
+    """Validate a password reset token"""
+    serializer = PasswordResetTokenSerializer(data=request.data)
+    if serializer.is_valid():
+        token = serializer.validated_data['token']
+        reset_token = PasswordResetToken.objects.get(token=token)
+        
+        return Response({
+            'message': 'Token is valid.',
+            'success': True,
+            'user_email': reset_token.user.email
+        }, status=status.HTTP_200_OK)
+    else:
+        return Response({
+            'message': 'Invalid or expired token.',
+            'errors': serializer.errors,
+            'success': False
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def reset_password(request):
+    """Reset password using a valid token"""
+    serializer = PasswordResetSerializer(data=request.data)
+    if serializer.is_valid():
+        token = serializer.validated_data['token']
+        new_password = serializer.validated_data['new_password']
+        
+        reset_token = PasswordResetToken.objects.get(token=token)
+        user = reset_token.user
+        
+        # Update the user's password
+        user.set_password(new_password)
+        user.save()
+        
+        # Mark the token as used
+        reset_token.is_used = True
+        reset_token.save()
+        
+        # Log the activity
+        UserActivity.objects.create(
+            user=user,
+            activity_type='PASSWORD_RESET_COMPLETED',
+            activity_data={'action': 'password_reset_completed'}
+        )
+        
+        return Response({
+            'message': 'Password reset successfully.',
+            'success': True
+        }, status=status.HTTP_200_OK)
+    else:
+        return Response({
+            'message': 'Please correct the errors below.',
+            'errors': serializer.errors,
+            'success': False
+        }, status=status.HTTP_400_BAD_REQUEST)

@@ -148,23 +148,20 @@ class Contribution(models.Model):
 
 
 class AppSettings(models.Model):
-    """
-    Application-wide settings and configurations
-    """
+    """Application settings model"""
     key = models.CharField(max_length=100, unique=True)
-    value = models.JSONField()
+    value = models.TextField()
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
-        db_table = 'app_settings'
         verbose_name = 'App Setting'
         verbose_name_plural = 'App Settings'
-    
+
     def __str__(self):
-        return self.key
+        return f"{self.key}: {self.value}"
     
     @classmethod
     def get_setting(cls, key, default=None):
@@ -174,4 +171,22 @@ class AppSettings(models.Model):
             return setting.value
         except cls.DoesNotExist:
             return default
+
+
+class ContactForm(models.Model):
+    """Contact form submission model"""
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
+    
+    class Meta:
+        verbose_name = 'Contact Form Submission'
+        verbose_name_plural = 'Contact Form Submissions'
+        ordering = ['-submitted_at']
+
+    def __str__(self):
+        return f"{self.name} - {self.subject} ({self.submitted_at.strftime('%Y-%m-%d')})"
         

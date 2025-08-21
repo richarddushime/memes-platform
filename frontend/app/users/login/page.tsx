@@ -81,7 +81,7 @@ export default function LoginPage() {
                 required
                 value={formData.email}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-colors text-gray-900"
                 placeholder="Enter your email"
               />
             </div>
@@ -99,7 +99,7 @@ export default function LoginPage() {
                   required
                   value={formData.password}
                   onChange={handleInputChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 pr-12 transition-colors"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 pr-12 transition-colors text-gray-900"
                   placeholder="Enter your password"
                 />
                 <button
@@ -129,7 +129,7 @@ export default function LoginPage() {
                 </label>
               </div>
               <Link
-                href="/forgot-password"
+                href="/users/forgot-password"
                 className="text-sm text-purple-600 hover:text-purple-500 transition-colors"
               >
                 Forgot password?

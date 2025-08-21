@@ -245,7 +245,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
               name="template"
               value={selectedTemplate}
               onChange={(e) => setSelectedTemplate(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
             >
               <option value="">Select a template...</option>
               {templates.map((template) => (
@@ -269,7 +269,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
             required
             value={formData.title}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
             placeholder="Give your meme a catchy title"
           />
         </div>
@@ -285,7 +285,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
             rows={3}
             value={formData.description}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
             placeholder="Describe your meme (optional)"
           />
         </div>
@@ -300,7 +300,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
             name="category"
             value={formData.category}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
           >
             <option value="">Select a category...</option>
             {categories.map((category) => (
@@ -326,7 +326,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
               type="text"
               value={formData.tags}
               onChange={handleInputChange}
-              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
               placeholder="Enter tags separated by commas"
             />
           </div>
@@ -345,7 +345,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
             name="status"
             value={formData.status}
             onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
           >
             <option value="PUBLISHED">Public</option>
             <option value="PRIVATE">Private</option>

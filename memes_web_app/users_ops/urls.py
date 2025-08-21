@@ -34,4 +34,9 @@ urlpatterns = [
     # Social features
     path('users/<uuid:user_id>/follow/', views.follow_user, name='follow_user'),
     path('users/<uuid:user_id>/unfollow/', views.unfollow_user, name='unfollow_user'),
+    
+    # Password reset endpoints
+    path('auth/request-password-reset/', views.request_password_reset, name='request_password_reset'),
+    path('auth/validate-reset-token/', views.validate_reset_token, name='validate_reset_token'),
+    path('auth/reset-password/', views.reset_password, name='reset_password'),
 ]
