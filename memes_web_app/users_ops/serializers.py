@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from .models import User, UserProfile, UserActivity
+from .models import PasswordResetToken
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -131,6 +132,50 @@ class UserActivitySerializer(serializers.ModelSerializer):
             'object_id', 'activity_data', 'created_at'
         )
         read_only_fields = ('activity_id', 'created_at')
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    
+    def validate_email(self, value):
+        """Validate that the email exists in the system"""
+        if not User.objects.filter(email=value, is_active=True).exists():
+            raise serializers.ValidationError("No user found with this email address.")
+        return value
+
+
+class PasswordResetTokenSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    
+    def validate_token(self, value):
+        """Validate that the token exists and is valid"""
+        try:
+            reset_token = PasswordResetToken.objects.get(token=value)
+            if not reset_token.is_valid:
+                raise serializers.ValidationError("This password reset link has expired or has already been used.")
+        except PasswordResetToken.DoesNotExist:
+            raise serializers.ValidationError("Invalid password reset token.")
+        return value
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    new_password = serializers.CharField(min_length=8, write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
+    
+    def validate(self, attrs):
+        """Validate that passwords match and token is valid"""
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError("Passwords do not match.")
+        
+        try:
+            reset_token = PasswordResetToken.objects.get(token=attrs['token'])
+            if not reset_token.is_valid:
+                raise serializers.ValidationError("This password reset link has expired or has already been used.")
+        except PasswordResetToken.DoesNotExist:
+            raise serializers.ValidationError("Invalid password reset token.")
+        
+        return attrs
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):

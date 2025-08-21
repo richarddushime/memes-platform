@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/lib/auth-provider';
 import UserProfile from '@/app/ui/users/user-profile';
-import Navbar from '@/app/ui/navbar';
-import Footer from '@/app/ui/footer';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
 
 export default function ProfilePage() {
@@ -38,21 +36,15 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <Navbar />
+    <main className="flex-1 container mx-auto px-4 py-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">My Profile</h1>
+        <p className="text-gray-600">
+          Manage your profile information and settings
+        </p>
+      </div>
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">My Profile</h1>
-          <p className="text-gray-600">
-            Manage your profile information and settings
-          </p>
-        </div>
-
-        <UserProfile isEditable={true} />
-      </main>
-
-      <Footer />
-    </div>
+      <UserProfile isEditable={true} />
+    </main>
   );
 }

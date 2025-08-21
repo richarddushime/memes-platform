@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.core.validators import EmailValidator
 import uuid
+from django.utils import timezone
 
 
 class User(AbstractUser):
@@ -70,34 +71,56 @@ class UserProfile(models.Model):
 
 
 class UserActivity(models.Model):
-    """
-    Track user activities and engagement
-    """
+    """User activity tracking model"""
     ACTIVITY_TYPES = [
+        ('LOGIN', 'Login'),
+        ('LOGOUT', 'Logout'),
+        ('USER_REGISTERED', 'User Registered'),
+        ('PROFILE_UPDATED', 'Profile Updated'),
         ('MEME_CREATED', 'Meme Created'),
         ('MEME_LIKED', 'Meme Liked'),
         ('MEME_SHARED', 'Meme Shared'),
-        ('TEMPLATE_SUBMITTED', 'Template Submitted'),
-        ('COMMENT_POSTED', 'Comment Posted'),
-        ('PROFILE_UPDATED', 'Profile Updated'),
-        ('LOGIN', 'User Login'),
-        ('LOGOUT', 'User Logout'),
-        ('USER_REGISTERED', 'User Registered'),
+        ('PASSWORD_CHANGED', 'Password Changed'),
+        ('PASSWORD_RESET_REQUESTED', 'Password Reset Requested'),
+        ('PASSWORD_RESET_COMPLETED', 'Password Reset Completed'),
     ]
     
-    activity_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='activities')
-    activity_type = models.CharField(max_length=20, choices=ACTIVITY_TYPES)
-    object_id = models.UUIDField(null=True, blank=True)  # ID of the related object
+    activity_type = models.CharField(max_length=50, choices=ACTIVITY_TYPES)
     activity_data = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
-        db_table = 'user_activities'
         verbose_name = 'User Activity'
         verbose_name_plural = 'User Activities'
         ordering = ['-created_at']
     
     def __str__(self):
         return f"{self.user.username} - {self.activity_type}"
+
+
+class PasswordResetToken(models.Model):
+    """Password reset token model"""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_tokens')
+    token = models.CharField(max_length=100, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
     
+    class Meta:
+        verbose_name = 'Password Reset Token'
+        verbose_name_plural = 'Password Reset Tokens'
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Reset token for {self.user.username}"
+    
+    @property
+    def is_expired(self):
+        """Check if the token has expired"""
+        return timezone.now() > self.expires_at
+    
+    @property
+    def is_valid(self):
+        """Check if the token is valid and not used"""
+        return not self.is_used and not self.is_expired 

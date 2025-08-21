@@ -51,6 +51,16 @@ export default function Footer() {
                   Videos
                 </Link>
               </li>
+              <li>
+                <Link href="/generator" className="text-gray-600 hover:text-blue-600 transition-colors">
+                  Create Memes
+                </Link>
+              </li>
+              <li>
+                <Link href="/users/login" className="text-gray-600 hover:text-blue-600 transition-colors">
+                  Login
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -74,8 +84,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/guidelines" className="text-gray-600 hover:text-blue-600 transition-colors">
-                  Guidelines
+                <Link href="/users/signup" className="text-gray-600 hover:text-blue-600 transition-colors">
+                  Join Us
                 </Link>
               </li>
             </ul>
@@ -84,16 +94,16 @@ export default function Footer() {
 
         {/* Bottom Section */}
         <div className="border-t border-gray-200 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center">
-          <p className="text-sm text-gray-600">© 2024 Laugh-It-Out App. All rights reserved.</p>
+          <p className="text-sm text-gray-600">© {new Date().getFullYear()} Laugh-It-Out. All rights reserved.</p>
           <div className="flex items-center space-x-6 mt-4 sm:mt-0">
             <div className="flex space-x-6">
-              <Link href="/privacy" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+              <Link href="/about/privacy" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
                 Privacy Policy
               </Link>
-              <Link href="/terms" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+              <Link href="/about/terms" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
                 Terms of Service
               </Link>
-              <Link href="/cookies" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+              <Link href="/about/cookie-policy" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
                 Cookie Policy
               </Link>
             </div>

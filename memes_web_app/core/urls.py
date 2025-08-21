@@ -39,4 +39,7 @@ urlpatterns = [
     # Content moderation endpoints (admin only)
     path('moderation/flagged-content/', views.flagged_content, name='flagged_content'),
     path('moderation/pending-approval/', views.pending_approval, name='pending_approval'),
+    
+    # Contact form endpoint
+    path('contact/', views.submit_contact_form, name='submit_contact_form'),
 ]

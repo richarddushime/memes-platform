@@ -18,7 +18,8 @@ from .serializers import (
     AppSettingsSerializer,
     SearchResultSerializer,
     AppStatsSerializer,
-    FlaggedContentSerializer
+    FlaggedContentSerializer,
+    ContactFormSerializer
 )
 
 class TemplateViewSet(viewsets.ModelViewSet):
@@ -244,10 +245,34 @@ def flagged_content(request):
     return Response([])
 
 @api_view(['GET'])
-@permission_classes([permissions.IsAdminUser])
+@permission_classes([permissions.AllowAny])
 def pending_approval(request):
-    """Get content pending approval"""
-    # Would typically query Contributions with is_approved=False
-    contributions = Contribution.objects.filter(is_approved=False)
-    serializer = ContributionSerializer(contributions, many=True)
-    return Response(serializer.data)
+    """Get content pending approval (admin only)"""
+    if not request.user.is_staff:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+    
+    # This would typically query for content pending approval
+    # For now, return empty list
+    return Response([])
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def submit_contact_form(request):
+    """Submit a contact form"""
+    serializer = ContactFormSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save()
+        return Response({
+            'message': 'Thank you for your message! We will get back to you soon.',
+            'success': True
+        }, status=status.HTTP_201_CREATED)
+    else:
+        return Response({
+            'message': 'Please correct the errors below.',
+            'errors': serializer.errors,
+            'success': False
+        }, status=status.HTTP_400_BAD_REQUEST)
