@@ -1,5 +1,8 @@
 // API client configuration and utilities
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 
+  (typeof window !== 'undefined' && window.location.hostname !== 'localhost' 
+    ? 'https://laugh-it-out-memes.up.railway.app/api' 
+    : 'http://localhost:8000/api');
 
 // Types for API responses
 export interface User {
