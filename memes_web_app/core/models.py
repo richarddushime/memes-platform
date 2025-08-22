@@ -63,7 +63,8 @@ class Template(models.Model):
             # Return full URL for development
             from django.conf import settings
             if settings.DEBUG:
-                return f"http://localhost:8000{self.template_image.url}"
+                # Use relative URL for development to work with any frontend port
+                return self.template_image.url
             return self.template_image.url
         return self.template_image_url or ''
     

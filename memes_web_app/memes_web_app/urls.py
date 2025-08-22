@@ -5,8 +5,9 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.http import JsonResponse
+from django.http import JsonResponse, FileResponse
 from django.utils import timezone
+import os
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -34,6 +35,16 @@ def health_check(request):
             "timestamp": timezone.now().isoformat()
         }, status=500)
 
+# Media serving view
+def serve_media(request, path):
+    """Serve media files directly"""
+    file_path = os.path.join(settings.MEDIA_ROOT, path)
+    if os.path.exists(file_path):
+        return FileResponse(open(file_path, 'rb'))
+    else:
+        return JsonResponse({'error': f'File not found: {path}'}, status=404)
+
+
 # API Documentation setup
 schema_view = get_schema_view(
     openapi.Info(
@@ -53,9 +64,21 @@ schema_view = get_schema_view(
     ],
 )
 
-urlpatterns = [
+# Initialize urlpatterns
+urlpatterns = []
+
+# Serve media files FIRST (before any other patterns)
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+urlpatterns += [
     # Health check endpoint for Railway
     path('health/', health_check, name='health_check'),
+    
+    # Media serving
+    path('media/<path:path>', serve_media, name='serve_media'),
+    
+
     
     # Django Admin
     path('admin/', admin.site.urls),
@@ -79,8 +102,7 @@ urlpatterns = [
     path('api-auth/', include('rest_framework.urls')),
 ]
 
-# Serve media files in development
+# Serve static files in development
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
     
