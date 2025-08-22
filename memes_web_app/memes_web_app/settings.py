@@ -20,13 +20,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-il^ti73xc5ss70h(!h(9&2a$-a+64mtm&hj*n$qg&a0z_q$sz^'
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-il^ti73xc5ss70h(!h(9&2a$-a+64mtm&hj*n$qg&a0z_q$sz^')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = []
-
+ALLOWED_HOSTS = [
+       'localhost',
+       '127.0.0.1',
+       '.railway.app',
+       os.environ.get('RAILWAY_STATIC_URL', ''),
+   ]
 # Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -51,6 +55,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # For static files in production
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -88,16 +93,30 @@ WSGI_APPLICATION = 'memes_web_app.wsgi.application'
 #         'NAME': BASE_DIR / 'db.sqlite3',
 #     }
 # }
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "memes",
-        "USER": "postgres",
-        "PASSWORD": "@me.you.1",
-        "HOST": "127.0.0.1",
-        "PORT": "5432",
+# Database configuration for Railway PostgreSQL
+import dj_database_url
+
+# Use Railway's DATABASE_URL if available, otherwise fallback to individual variables
+DATABASE_URL = os.environ.get('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(DATABASE_URL)
     }
-}
+else:
+    # Fallback for local development
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'memes'),
+            'USER': os.environ.get('DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', '@me.you.1'),
+            'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+            'OPTIONS': {
+                'sslmode': 'require',
+            },
+        }
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -130,6 +149,9 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / "core/static",
 ]
+
+# WhiteNoise configuration for static files in production
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Media files (for uploaded images, etc.)
 MEDIA_URL = '/media/'
@@ -167,12 +189,17 @@ REST_FRAMEWORK = {
 # CORS CONFIGURATION FOR REACT FRONTEND
 # ============================================================================
 
-# CORS settings for React development
+# CORS settings for Next.js development and production
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",  # React development server
+    "http://localhost:3000",  # Next.js development server
     "http://127.0.0.1:3000",
-    "http://localhost:3001",  # Alternative React port
+    "http://localhost:3001",  # Alternative Next.js port
+    "https://your-vercel-app.vercel.app",  # Production frontend
 ]
+
+# Allow CORS origins from environment variable
+if os.environ.get('CORS_ALLOWED_ORIGINS'):
+    CORS_ALLOWED_ORIGINS.extend(os.environ.get('CORS_ALLOWED_ORIGINS', '').split(','))
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -232,6 +259,19 @@ SIMPLE_JWT = {
 }
 
 # ============================================================================
+# PRODUCTION SETTINGS
+# ============================================================================
+
+# Security settings for production
+if not DEBUG:
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+# ============================================================================
 # DEVELOPMENT SETTINGS
 # ============================================================================
 
@@ -243,7 +283,7 @@ if DEBUG:
     CORS_ALLOW_CREDENTIALS = True
     
     # Allow localhost variations
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '.railway.app', os.environ.get('RAILWAY_STATIC_URL', '')]
 
 # ============================================================================
 # LOGGING CONFIGURATION (Optional - for debugging API calls)

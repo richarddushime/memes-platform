@@ -5,6 +5,8 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
+from django.utils import timezone
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -13,6 +15,15 @@ from rest_framework_simplejwt.views import (
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
+
+# Health check endpoint for Railway
+def health_check(request):
+    return JsonResponse({
+        "status": "healthy",
+        "timestamp": timezone.now().isoformat(),
+        "version": "1.0.0",
+        "service": "memes-web-app-api"
+    })
 
 # API Documentation setup
 schema_view = get_schema_view(
@@ -34,6 +45,9 @@ schema_view = get_schema_view(
 )
 
 urlpatterns = [
+    # Health check endpoint for Railway
+    path('health/', health_check, name='health_check'),
+    
     # Django Admin
     path('admin/', admin.site.urls),
     
