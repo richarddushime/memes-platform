@@ -12,7 +12,7 @@ Welcome to – a fun and interactive platform for sharing and discovering memes!
 
 <img src="docs/images/why-so-serious.png" alt="Contribution Guide">
 
-## 🚀 Quick Start
+# 🚀 Quick Start
 
 ## 🏗️ Architecture Overview
 
@@ -27,7 +27,7 @@ Welcome to – a fun and interactive platform for sharing and discovering memes!
 ### Prerequisites
 - Python 3.8+
 - Node.js 16+
-- npm or yarn
+- pnpm or yarn
 
 ### Running the Application
 

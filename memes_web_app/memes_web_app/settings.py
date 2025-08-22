@@ -20,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-il^ti73xc5ss70h(!h(9&2a$-a+64mtm&hj*n$qg&a0z_q$sz^')
+SECRET_KEY = os.environ.get('SECRET_KEY', 'd72yqDCYz270TygjpLhCA5oW9yqNPtTRloRsWx2VyFEIhWSk1xfCD0HcYG2nJ4JYRr0')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
@@ -55,7 +55,6 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # For static files in production
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -63,6 +62,10 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Only use WhiteNoise in production, not in development
+if not DEBUG:
+    MIDDLEWARE.insert(2, 'whitenoise.middleware.WhiteNoiseMiddleware')
 
 ROOT_URLCONF = 'memes_web_app.urls'
 
@@ -114,7 +117,7 @@ elif os.environ.get('RAILWAY_ENVIRONMENT'):
                 'HOST': PGHOST,
                 'PORT': PGPORT or '5432',
                 'OPTIONS': {
-                    'sslmode': 'require',
+                    'sslmode': 'require',  # SSL required for Railway production
                 },
             }
         }
@@ -134,7 +137,8 @@ else:
             'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
             'PORT': os.environ.get('DB_PORT', '5432'),
             'OPTIONS': {
-                'sslmode': 'require',
+                # Don't require SSL for local development
+                'sslmode': 'disable',
             },
         }
     }
@@ -168,13 +172,9 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Static files directories - only include if they exist
-STATICFILES_DIRS = []
-if (BASE_DIR / "core/static").exists():
-    STATICFILES_DIRS.append(BASE_DIR / "core/static")
-
-# WhiteNoise configuration for static files in production
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# WhiteNoise configuration for static files in production only
+if not DEBUG:
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Media files (for uploaded images, etc.)
 MEDIA_URL = '/media/'

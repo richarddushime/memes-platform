@@ -47,7 +47,8 @@ class User(AbstractUser):
             # Return full URL for development
             from django.conf import settings
             if settings.DEBUG:
-                return f"http://localhost:8000{self.profile_image.url}"
+                # Use relative URL for development to work with any frontend port
+                return self.profile_image.url
             return self.profile_image.url
         return None  # Return None to indicate no profile image
 

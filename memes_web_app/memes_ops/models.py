@@ -107,7 +107,8 @@ class Meme(models.Model):
             # Return full URL for development
             from django.conf import settings
             if settings.DEBUG:
-                return f"http://localhost:8000{self.image.url}"
+                # Use relative URL for development to work with any frontend port
+                return self.image.url
             return self.image.url
         return self.image_url or ''
     
