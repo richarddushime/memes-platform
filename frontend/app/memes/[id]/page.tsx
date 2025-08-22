@@ -199,10 +199,12 @@ export default function MemeDetailPage() {
               )}
 
               {/* Creator Info */}
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">Created by</h3>
-                <UserCard user={meme.created_by} size="medium" />
-              </div>
+              {meme.created_by && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Created by</h3>
+                  <UserCard user={meme.created_by} size="medium" />
+                </div>
+              )}
 
               {/* Stats and Actions */}
               <div className="border-t border-gray-200 pt-6">
