@@ -96,19 +96,41 @@ WSGI_APPLICATION = 'memes_web_app.wsgi.application'
 # Database configuration for Railway PostgreSQL
 import dj_database_url
 
-# Use Railway's DATABASE_URL if available, otherwise fallback to individual variables
+# Check for DATABASE_URL first (user-created variable)
 DATABASE_URL = os.environ.get('DATABASE_URL')
 
 if DATABASE_URL:
-    # Parse the DATABASE_URL for Railway
+    # Use the DATABASE_URL variable you created
     DATABASES = {
         'default': dj_database_url.parse(DATABASE_URL)
     }
 elif os.environ.get('RAILWAY_ENVIRONMENT'):
-    # We're on Railway but no DATABASE_URL - this means database service isn't connected
-    raise Exception(
-        "DATABASE_URL not found. Please connect your PostgreSQL service to this app in Railway dashboard."
-    )
+    # Fallback to Railway's individual PostgreSQL environment variables
+    PGHOST = os.environ.get('PGHOST')
+    PGUSER = os.environ.get('PGUSER')
+    PGPASSWORD = os.environ.get('PGPASSWORD')
+    PGDATABASE = os.environ.get('PGDATABASE')
+    PGPORT = os.environ.get('PGPORT')
+
+    if PGHOST and PGUSER and PGPASSWORD:
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': PGDATABASE or 'railway',
+                'USER': PGUSER,
+                'PASSWORD': PGPASSWORD,
+                'HOST': PGHOST,
+                'PORT': PGPORT or '5432',
+                'OPTIONS': {
+                    'sslmode': 'require',
+                },
+            }
+        }
+    else:
+        # We're on Railway but no database variables - this means database service isn't connected
+        raise Exception(
+            "Database variables not found. Please connect your PostgreSQL service to this app in Railway dashboard."
+        )
 else:
     # Fallback for local development
     DATABASES = {
