@@ -85,14 +85,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'memes_web_app.wsgi.application'
 
-# Database
-# https://docs.djangoproject.com/en/5.1/ref/settings/#databases
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
 # Database configuration for Railway PostgreSQL
 import dj_database_url
 
@@ -175,9 +167,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [
-    BASE_DIR / "core/static",
-]
+
+# Static files directories - only include if they exist
+STATICFILES_DIRS = []
+if (BASE_DIR / "core/static").exists():
+    STATICFILES_DIRS.append(BASE_DIR / "core/static")
 
 # WhiteNoise configuration for static files in production
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'

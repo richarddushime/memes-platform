@@ -1,4 +1,4 @@
-# Memes Web App API Endpoints
+# API Endpoints
 
 ## **Authentication** 
 - `POST /api/auth/register/` - Register new user
