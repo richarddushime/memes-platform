@@ -98,10 +98,17 @@ import dj_database_url
 
 # Use Railway's DATABASE_URL if available, otherwise fallback to individual variables
 DATABASE_URL = os.environ.get('DATABASE_URL')
+
 if DATABASE_URL:
+    # Parse the DATABASE_URL for Railway
     DATABASES = {
         'default': dj_database_url.parse(DATABASE_URL)
     }
+elif os.environ.get('RAILWAY_ENVIRONMENT'):
+    # We're on Railway but no DATABASE_URL - this means database service isn't connected
+    raise Exception(
+        "DATABASE_URL not found. Please connect your PostgreSQL service to this app in Railway dashboard."
+    )
 else:
     # Fallback for local development
     DATABASES = {

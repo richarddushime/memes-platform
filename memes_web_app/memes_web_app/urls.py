@@ -18,12 +18,21 @@ from drf_yasg import openapi
 
 # Health check endpoint for Railway
 def health_check(request):
-    return JsonResponse({
-        "status": "healthy",
-        "timestamp": timezone.now().isoformat(),
-        "version": "1.0.0",
-        "service": "memes-web-app-api"
-    })
+    try:
+        # Simple health check that doesn't require database
+        return JsonResponse({
+            "status": "healthy",
+            "timestamp": timezone.now().isoformat(),
+            "version": "1.0.0",
+            "service": "memes-web-app-api",
+            "database": "checking..."
+        })
+    except Exception as e:
+        return JsonResponse({
+            "status": "unhealthy",
+            "error": str(e),
+            "timestamp": timezone.now().isoformat()
+        }, status=500)
 
 # API Documentation setup
 schema_view = get_schema_view(

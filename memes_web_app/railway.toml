@@ -2,11 +2,16 @@
 builder = "nixpacks"
 
 [deploy]
-startCommand = "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn memes_web_app.wsgi:application"
-restartPolicyType = "ON_FAILURE"
-restartPolicyMaxRetries = 10
+runtime = "V2"
+numReplicas = 1
+startCommand = "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn memes_web_app.wsgi:application --bind 0.0.0.0:$PORT"
 healthcheckPath = "/health/"
-healthcheckTimeout = 300
+sleepApplication = false
+multiRegionConfig = {"europe-west4-drams3a":{"numReplicas":1}}
+restartPolicyType = "ON_FAILURE"
+healthcheckTimeout = 60
+restartPolicyMaxRetries = 5
+
 
 [deploy.variables]
 SECRET_KEY = "d72yqDCYz270TygjpLhCA5oW9yqNPtTRloRsWx2VyFEIhWSk1xfCD0HcYG2nJ4JYRr0"
