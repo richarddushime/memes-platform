@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator, MaxValueValidator
 import uuid
+import os
 
 User = get_user_model()
 
@@ -60,12 +61,24 @@ class Template(models.Model):
     def get_image_url(self):
         """Return the appropriate image URL"""
         if self.template_image:
-            # Return full URL for development
             from django.conf import settings
             if settings.DEBUG:
                 # Use relative URL for development to work with any frontend port
                 return self.template_image.url
-            return self.template_image.url
+            else:
+                # In production, return absolute URL
+                from django.contrib.sites.shortcuts import get_current_site
+                try:
+                    # Try to get the current site domain
+                    current_site = get_current_site(None)
+                    domain = current_site.domain
+                    if not domain.startswith('http'):
+                        domain = f"https://{domain}"
+                    return f"{domain}{self.template_image.url}"
+                except:
+                    # Fallback to environment variable or default
+                    domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
+                    return f"{domain}{self.template_image.url}"
         return self.template_image_url or ''
     
     def increment_usage(self):
