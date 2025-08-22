@@ -128,10 +128,10 @@ class UserActivitySerializer(serializers.ModelSerializer):
     class Meta:
         model = UserActivity
         fields = (
-            'activity_id', 'username', 'activity_type',
-            'object_id', 'activity_data', 'created_at'
+            'id', 'username', 'activity_type',
+            'activity_data', 'created_at'
         )
-        read_only_fields = ('activity_id', 'created_at')
+        read_only_fields = ('id', 'created_at')
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):

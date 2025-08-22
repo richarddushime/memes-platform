@@ -126,7 +126,7 @@ export default function LikedMemesPage() {
               
               const filtered = likedMemes.filter(meme => 
                 meme.title.toLowerCase().includes(query.toLowerCase()) ||
-                meme.description.toLowerCase().includes(query.toLowerCase())
+                (meme.description && meme.description.toLowerCase().includes(query.toLowerCase()))
               );
               setLikedMemes(filtered);
             }}
