@@ -14,6 +14,16 @@ Welcome to – a fun and interactive platform for sharing and discovering memes!
 
 ## 🚀 Quick Start
 
+## 🏗️ Architecture Overview
+
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Vercel        │    │   Django        │    │   PostgreSQL    │
+│   (Frontend)    │◄──►│   Backend       │◄──►│   Database      │
+│   Next.js       │    │   (Railway)     │    │   (Railway)     │
+└─────────────────┘    └─────────────────┘    └─────────────────┘
+```
+
 ### Prerequisites
 - Python 3.8+
 - Node.js 16+
