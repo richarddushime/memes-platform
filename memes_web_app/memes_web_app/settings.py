@@ -217,7 +217,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",  # Next.js development server
     "http://127.0.0.1:3000",
     "http://localhost:3001",  # Alternative Next.js port
-    "https://your-vercel-app.vercel.app",  # Production frontend
+    "https://laugh-it-out-memes.vercel.app",  # Production frontend (Vercel)
 ]
 
 # Allow CORS origins from environment variable
@@ -237,6 +237,8 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
+    'cache-control',
+    'pragma',
 ]
 
 # Allow specific methods
@@ -307,6 +309,11 @@ if DEBUG:
     
     # Allow localhost variations
     ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '.railway.app', os.environ.get('RAILWAY_STATIC_URL', '')]
+
+# Temporary: Allow all origins in production for debugging CORS
+# TODO: Remove this after CORS is working properly
+if not DEBUG:
+    CORS_ALLOW_ALL_ORIGINS = True
 
 # ============================================================================
 # LOGGING CONFIGURATION (Optional - for debugging API calls)
