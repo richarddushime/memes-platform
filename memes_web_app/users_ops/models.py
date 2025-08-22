@@ -3,6 +3,7 @@ from django.db import models
 from django.core.validators import EmailValidator
 import uuid
 from django.utils import timezone
+import os
 
 
 class User(AbstractUser):
@@ -44,12 +45,24 @@ class User(AbstractUser):
     def get_profile_image_url(self):
         """Return profile image URL or default"""
         if self.profile_image:
-            # Return full URL for development
             from django.conf import settings
             if settings.DEBUG:
                 # Use relative URL for development to work with any frontend port
                 return self.profile_image.url
-            return self.profile_image.url
+            else:
+                # In production, return absolute URL
+                from django.contrib.sites.shortcuts import get_current_site
+                try:
+                    # Try to get the current site domain
+                    current_site = get_current_site(None)
+                    domain = current_site.domain
+                    if not domain.startswith('http'):
+                        domain = f"https://{domain}"
+                    return f"{domain}{self.profile_image.url}"
+                except:
+                    # Fallback to environment variable or default
+                    domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
+                    return f"{domain}{self.profile_image.url}"
         return None  # Return None to indicate no profile image
 
 
