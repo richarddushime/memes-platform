@@ -7,7 +7,6 @@ numReplicas = 1
 startCommand = "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn memes_web_app.wsgi:application --bind 0.0.0.0:$PORT"
 healthcheckPath = "/health/"
 sleepApplication = false
-multiRegionConfig = {"europe-west4-drams3a":{"numReplicas":1}}
 restartPolicyType = "ON_FAILURE"
 healthcheckTimeout = 60
 restartPolicyMaxRetries = 5
