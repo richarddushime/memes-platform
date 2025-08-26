@@ -279,6 +279,21 @@ export default function MemeCard({
             </div>
           </div>
         )}
+
+        {/* Username Tag */}
+        <div className="text-xs text-gray-400 mt-2">
+          by{' '}
+          {(meme.created_by?.username || meme.created_by_username) ? (
+            <a
+              href={`/users/${meme.created_by?.user_id || 'unknown'}`}
+              className="font-medium text-gray-600 hover:text-indigo-600 transition-colors"
+            >
+              {meme.created_by?.username || meme.created_by_username}
+            </a>
+          ) : (
+            <span className="font-medium text-gray-600">Unknown User</span>
+          )}
+        </div>
       </div>
     </div>
   );

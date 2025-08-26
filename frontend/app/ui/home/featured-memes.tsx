@@ -2,14 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Meme } from '@/app/lib/api';
+import { MixedMeme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
-import MemeCard from '@/app/ui/memes/meme-card';
+import MixedMemeCard from '@/app/ui/memes/mixed-meme-card';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 
 export default function FeaturedMemes() {
-  const [featuredMemes, setFeaturedMemes] = useState<Meme[]>([]);
+  const [featuredMemes, setFeaturedMemes] = useState<MixedMeme[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -19,11 +19,14 @@ export default function FeaturedMemes() {
 
   const loadFeaturedMemes = async () => {
     try {
-      // Get trending memes as featured content
-      const trending = await apiClient.getTrendingMemes();
-      console.log('Trending memes response:', trending);
-      console.log('First meme:', trending[0]);
-      setFeaturedMemes(trending.slice(0, 6)); // Show only first 6
+      // Get mixed memes as featured content
+      const mixedMemesResponse = await apiClient.getMixedMemes({ 
+        includeGitHub: true, 
+        limit: 6 
+      });
+      console.log('Mixed memes response:', mixedMemesResponse);
+      console.log('First meme:', mixedMemesResponse.results[0]);
+      setFeaturedMemes(mixedMemesResponse.results);
     } catch (error: any) {
       setError(error.message || 'Failed to load featured memes');
     } finally {
@@ -44,7 +47,7 @@ export default function FeaturedMemes() {
             Featured Memes
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Check out the most popular and trending memes that are making everyone laugh right now!
+            Check out the most popular and trending memes from our community and GitHub repository that are making everyone laugh right now!
           </p>
         </div>
 
@@ -58,8 +61,8 @@ export default function FeaturedMemes() {
             {/* Memes Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
               {featuredMemes.map((meme, index) => (
-                <MemeCard
-                  key={meme.meme_id || `meme-${index}`}
+                <MixedMemeCard
+                  key={meme.id || `meme-${index}`}
                   meme={meme}
                   size="medium"
                 />

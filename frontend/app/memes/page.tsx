@@ -1,15 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Meme } from '@/app/lib/api';
+import Link from 'next/link';
+import { MixedMeme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
-import MemeGrid from '@/app/ui/memes/meme-grid';
+import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
-import { FunnelIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, CodeBracketIcon, PlusIcon } from '@heroicons/react/24/outline';
 
 export default function MemesPage() {
-  const [memes, setMemes] = useState<Meme[]>([]);
+  const [memes, setMemes] = useState<MixedMeme[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(false);
@@ -31,11 +32,12 @@ export default function MemesPage() {
 
     try {
       const currentPage = reset ? 1 : page;
-      const response = await apiClient.getMemes({
+      const response = await apiClient.getMixedMemes({
         category: filters.category || undefined,
         tag: filters.tag || undefined,
         page: currentPage,
         limit: 12,
+        includeGitHub: true,
       });
 
       if (reset) {
@@ -86,14 +88,33 @@ export default function MemesPage() {
         {/* Page Header */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="text-3xl font-bold text-gray-900">Browse Memes</h1>
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center space-x-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              <FunnelIcon className="w-4 h-4" />
-              <span>Filters</span>
-            </button>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Browse Memes</h1>
+              <p className="text-gray-600 mt-1">Discover and explore memes from our community and GitHub repository</p>
+            </div>
+            <div className="flex items-center space-x-3">
+              <Link
+                href="/github-memes"
+                className="flex items-center space-x-2 bg-indigo-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition-colors"
+              >
+                <CodeBracketIcon className="w-4 h-4" />
+                <span>GitHub Memes</span>
+              </Link>
+              <Link
+                href="/contribute"
+                className="flex items-center space-x-2 bg-green-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-green-700 transition-colors"
+              >
+                <PlusIcon className="w-4 h-4" />
+                <span>Contribute</span>
+              </Link>
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className="flex items-center space-x-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                <FunnelIcon className="w-4 h-4" />
+                <span>Filters</span>
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
@@ -108,7 +129,7 @@ export default function MemesPage() {
                   <select
                     value={filters.category}
                     onChange={(e) => handleFilterChange('category', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
                   >
                     <option value="">All Categories</option>
                     {categories.map((category) => (
@@ -129,7 +150,7 @@ export default function MemesPage() {
                     value={filters.tag}
                     onChange={(e) => handleFilterChange('tag', e.target.value)}
                     placeholder="Enter a tag..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
                   />
                 </div>
 
@@ -155,7 +176,7 @@ export default function MemesPage() {
         )}
 
         {/* Memes Grid */}
-        <MemeGrid
+        <MixedMemeGrid
           memes={memes}
           isLoading={isLoading}
           onLoadMore={handleLoadMore}

@@ -1,17 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/app/lib/auth-provider';
 import { handleApiError } from '@/app/lib/auth';
 import { isValidEmail } from '@/app/lib/utils';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToastHelpers } from '@/app/ui/common/toast';
 
 export default function SignupPage() {
-  const { register, isLoading } = useAuth();
+  const { register, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { success, error: showError } = useToastHelpers();
   
   const [formData, setFormData] = useState({
@@ -24,6 +25,9 @@ export default function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  // Get redirect URL from query parameters
+  const redirectTo = searchParams.get('redirect') || '/';
 
   const validateForm = () => {
     const errors: Record<string, string> = {};
@@ -74,13 +78,20 @@ export default function SignupPage() {
         password_confirm: formData.confirmPassword,
       });
       success('Account created successfully!', 'Welcome to Laugh-It-Out!');
-      router.push('/');
+      router.push(redirectTo);
     } catch (error) {
       const errorMessage = handleApiError(error);
       setError(errorMessage);
       showError('Registration failed', errorMessage);
     }
   };
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push(redirectTo);
+    }
+  }, [isAuthenticated, redirectTo, router]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

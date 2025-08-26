@@ -52,13 +52,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/generator" className="text-gray-600 hover:text-blue-600 transition-colors">
-                  Create Memes
-                </Link>
-              </li>
-              <li>
-                <Link href="/users/login" className="text-gray-600 hover:text-blue-600 transition-colors">
-                  Login
+                <Link href="/contribute" className="inline-flex items-center px-3 py-1 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 transition-colors">
+                  Contribute
                 </Link>
               </li>
             </ul>
@@ -79,7 +74,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/generator/create" className="text-gray-600 hover:text-blue-600 transition-colors">
+                <Link href="/contribute" className="text-gray-600 hover:text-blue-600 transition-colors">
                   Submit Content
                 </Link>
               </li>

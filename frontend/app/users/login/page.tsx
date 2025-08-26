@@ -1,16 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/app/lib/auth-provider';
 import { handleApiError } from '@/app/lib/auth';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToastHelpers } from '@/app/ui/common/toast';
 
 export default function LoginPage() {
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, isAuthenticated } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { success, error: showError } = useToastHelpers();
   
   const [formData, setFormData] = useState({
@@ -20,6 +21,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
+  // Get redirect URL from query parameters
+  const redirectTo = searchParams.get('redirect') || '/';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -27,13 +31,20 @@ export default function LoginPage() {
     try {
       await login(formData);
       success('Login successful!', 'Welcome back to Laugh-It-Out!');
-      router.push('/');
+      router.push(redirectTo);
     } catch (error) {
       const errorMessage = handleApiError(error);
       setError(errorMessage);
       showError('Login failed', errorMessage);
     }
   };
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push(redirectTo);
+    }
+  }, [isAuthenticated, redirectTo, router]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

@@ -219,13 +219,16 @@ def login_user(request):
             activity_data={'action': 'user_logged_in'}
         )
 
+        user_data = UserSerializer(user).data
+        
         return Response({
             'message': 'Login successful',
-            'user': UserSerializer(user).data,
+            'user': user_data,
             'tokens': {
                 'refresh': str(refresh),
                 'access': str(access_token),
-            }
+            },
+            'is_admin': user.is_staff or user.is_superuser
         }, status=status.HTTP_200_OK)
     else:
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

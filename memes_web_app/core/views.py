@@ -7,7 +7,7 @@ from rest_framework.generics import get_object_or_404
 from django.db.models import Count, F
 from django.utils import timezone
 from datetime import timedelta
-from .models import Template, TemplateCategory, Contribution, AppSettings
+from .models import Template, TemplateCategory, Contribution, AppSettings, GitHubRepositorySubmission
 from .serializers import (
     TemplateSerializer,
     TemplateCreateSerializer,
@@ -276,3 +276,469 @@ def submit_contact_form(request):
             'errors': serializer.errors,
             'success': False
         }, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def submit_github_repository(request):
+    """Submit a GitHub repository for review"""
+    try:
+        # Extract data from request
+        repository_url = request.data.get('repository_url')
+        description = request.data.get('description')
+        contact_email = request.data.get('contact_email', '')
+        
+        # Validate required fields
+        if not repository_url or not description:
+            return Response({
+                'message': 'Repository URL and description are required.',
+                'success': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Validate GitHub URL format - support repository URLs and subdirectory URLs
+        if not repository_url.startswith('https://github.com/'):
+            return Response({
+                'message': 'Please provide a valid GitHub repository URL.',
+                'success': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Extract repository info from URL (handle both repo root and subdirectory URLs)
+        # Examples:
+        # https://github.com/username/repo
+        # https://github.com/username/repo/tree/main/images
+        # https://github.com/username/repo/blob/main/images/file.jpg
+        url_parts = repository_url.replace('https://github.com/', '').split('/')
+        if len(url_parts) < 2:
+            return Response({
+                'message': 'Please provide a valid GitHub repository URL with username and repository name.',
+                'success': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # Extract username and repo name (always the first two parts)
+        username = url_parts[0]
+        repo_name = url_parts[1]
+        
+        # Extract path if it's a subdirectory URL
+        repository_path = ''
+        if len(url_parts) > 4 and url_parts[2] == 'tree':
+            # URL format: username/repo/tree/branch/path
+            repository_path = '/'.join(url_parts[4:])
+        elif len(url_parts) > 4 and url_parts[2] == 'blob':
+            # URL format: username/repo/blob/branch/path
+            repository_path = '/'.join(url_parts[4:-1])  # Exclude the filename
+        
+        # Store the full URL as provided by user
+        full_repository_url = f"https://github.com/{username}/{repo_name}"
+        
+        # Create submission
+        submission = GitHubRepositorySubmission.objects.create(
+            repository_url=full_repository_url,  # Store the clean repo URL
+            description=description,
+            contact_email=contact_email if contact_email else None,
+            repository_name=repo_name,
+            repository_owner=username,
+            repository_path=repository_path
+        )
+        
+        return Response({
+            'message': 'Thank you for your submission! Your GitHub repository has been submitted for review.',
+            'submission_id': str(submission.submission_id),
+            'success': True
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response({
+            'message': 'An error occurred while submitting your repository. Please try again.',
+            'success': False
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def get_github_submissions(request):
+    """
+    Get all GitHub repository submissions (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        submissions = GitHubRepositorySubmission.objects.all().order_by('-submitted_at')
+        
+        # Convert to list of dictionaries
+        submissions_data = []
+        for submission in submissions:
+            submissions_data.append({
+                'submission_id': str(submission.submission_id),
+                'repository_url': submission.repository_url,
+                'description': submission.description,
+                'contact_email': submission.contact_email,
+                'status': submission.status,
+                'admin_notes': submission.admin_notes,
+                'repository_name': submission.repository_name,
+                'repository_owner': submission.repository_owner,
+                'repository_path': submission.repository_path,
+                'repository_description': submission.repository_description,
+                'repository_stars': submission.repository_stars,
+                'repository_language': submission.repository_language,
+                'submitted_at': submission.submitted_at.isoformat(),
+                'reviewed_at': submission.reviewed_at.isoformat() if submission.reviewed_at else None,
+                'reviewed_by': submission.reviewed_by.username if submission.reviewed_by else None,
+            })
+
+        return Response(submissions_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_approved_github_repositories(request):
+    """
+    Get all approved GitHub repositories for public access
+    """
+    try:
+        # Get only approved submissions
+        approved_submissions = GitHubRepositorySubmission.objects.filter(
+            status='APPROVED'
+        ).order_by('-submitted_at')
+        
+        # Convert to list of dictionaries
+        repositories_data = []
+        for submission in approved_submissions:
+            repositories_data.append({
+                'submission_id': str(submission.submission_id),
+                'repository_url': submission.repository_url,
+                'description': submission.description,
+                'repository_name': submission.repository_name,
+                'repository_owner': submission.repository_owner,
+                'repository_path': submission.repository_path,
+                'repository_description': submission.repository_description,
+                'repository_stars': submission.repository_stars,
+                'repository_language': submission.repository_language,
+                'submitted_at': submission.submitted_at.isoformat(),
+            })
+
+        return Response(repositories_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['PATCH'])
+@permission_classes([permissions.IsAuthenticated])
+def update_github_submission_status(request, submission_id):
+    """
+    Update GitHub repository submission status (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        submission = GitHubRepositorySubmission.objects.get(submission_id=submission_id)
+        
+        new_status = request.data.get('status')
+        admin_notes = request.data.get('admin_notes', '')
+
+        if new_status not in ['PENDING', 'APPROVED', 'REJECTED', 'INTEGRATED']:
+            return Response(
+                {'error': 'Invalid status'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        submission.status = new_status
+        submission.admin_notes = admin_notes
+        submission.reviewed_by = request.user
+        submission.reviewed_at = timezone.now()
+        submission.save()
+
+        return Response({
+            'message': f'Submission status updated to {new_status}',
+            'submission_id': str(submission.submission_id),
+            'status': submission.status
+        }, status=status.HTTP_200_OK)
+
+    except GitHubRepositorySubmission.DoesNotExist:
+        return Response(
+            {'error': 'Submission not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def get_all_users(request):
+    """
+    Get all users (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from users_ops.models import User
+        users = User.objects.all().order_by('-created_at')
+        
+        users_data = []
+        for user in users:
+            users_data.append({
+                'user_id': str(user.user_id),
+                'username': user.username,
+                'email': user.email,
+                'is_active': user.is_active,
+                'is_staff': user.is_staff,
+                'is_superuser': user.is_superuser,
+                'is_verified': user.is_verified,
+                'total_memes_created': user.total_memes_created,
+                'total_likes_received': user.total_likes_received,
+                'created_at': user.created_at.isoformat(),
+                'last_login': user.last_login.isoformat() if user.last_login else None,
+            })
+
+        return Response(users_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['DELETE'])
+@permission_classes([permissions.IsAuthenticated])
+def delete_user(request, user_id):
+    """
+    Deactivate a user (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from users_ops.models import User
+        user = User.objects.get(user_id=user_id)
+        
+        # Prevent admin from deactivating themselves
+        if user == request.user:
+            return Response(
+                {'error': 'Cannot deactivate your own account'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        username = user.username
+        # Deactivate the user to avoid foreign key issues
+        user.is_active = False
+        user.save()
+
+        return Response({
+            'message': f'User {username} deactivated successfully'
+        }, status=status.HTTP_200_OK)
+
+    except User.DoesNotExist:
+        return Response(
+            {'error': 'User not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['PATCH'])
+@permission_classes([permissions.IsAuthenticated])
+def update_user_status(request, user_id):
+    """
+    Update user status (active/inactive, verified, staff) (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from users_ops.models import User
+        user = User.objects.get(user_id=user_id)
+        
+        # Prevent admin from deactivating themselves
+        if user == request.user and request.data.get('is_active') == False:
+            return Response(
+                {'error': 'Cannot deactivate your own account'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Update fields
+        if 'is_active' in request.data:
+            user.is_active = request.data['is_active']
+        if 'is_verified' in request.data:
+            user.is_verified = request.data['is_verified']
+        if 'is_staff' in request.data:
+            user.is_staff = request.data['is_staff']
+        
+        user.save()
+
+        return Response({
+            'message': f'User {user.username} updated successfully',
+            'user_id': str(user.user_id),
+            'is_active': user.is_active,
+            'is_verified': user.is_verified,
+            'is_staff': user.is_staff,
+        }, status=status.HTTP_200_OK)
+
+    except User.DoesNotExist:
+        return Response(
+            {'error': 'User not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def get_all_memes(request):
+    """
+    Get all memes (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from memes_ops.models import Meme
+        memes = Meme.objects.all().order_by('-created_at')
+        
+        memes_data = []
+        for meme in memes:
+            memes_data.append({
+                'meme_id': str(meme.meme_id),
+                'title': meme.title,
+                'description': meme.description,
+                'image_url': meme.image.url if meme.image else None,
+                'status': meme.status,
+                'is_approved': meme.is_approved,
+                'is_featured': meme.is_featured,
+                'like_count': meme.like_count,
+                'view_count': meme.view_count,
+                'created_by_username': meme.created_by.username if meme.created_by else None,
+                'created_at': meme.created_at.isoformat(),
+                'updated_at': meme.updated_at.isoformat() if meme.updated_at else None,
+            })
+
+        return Response(memes_data, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['DELETE'])
+@permission_classes([permissions.IsAuthenticated])
+def delete_meme(request, meme_id):
+    """
+    Delete a meme (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from memes_ops.models import Meme
+        meme = Meme.objects.get(meme_id=meme_id)
+        
+        title = meme.title
+        meme.delete()
+
+        return Response({
+            'message': f'Meme "{title}" deleted successfully'
+        }, status=status.HTTP_200_OK)
+
+    except Meme.DoesNotExist:
+        return Response(
+            {'error': 'Meme not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(['PATCH'])
+@permission_classes([permissions.IsAuthenticated])
+def update_meme_status(request, meme_id):
+    """
+    Update meme status (approved, featured) (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from memes_ops.models import Meme
+        meme = Meme.objects.get(meme_id=meme_id)
+        
+        # Update fields
+        if 'is_approved' in request.data:
+            meme.is_approved = request.data['is_approved']
+        if 'is_featured' in request.data:
+            meme.is_featured = request.data['is_featured']
+        if 'status' in request.data:
+            meme.status = request.data['status']
+        
+        meme.save()
+
+        return Response({
+            'message': f'Meme "{meme.title}" updated successfully',
+            'meme_id': str(meme.meme_id),
+            'is_approved': meme.is_approved,
+            'is_featured': meme.is_featured,
+            'status': meme.status,
+        }, status=status.HTTP_200_OK)
+
+    except Meme.DoesNotExist:
+        return Response(
+            {'error': 'Meme not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )

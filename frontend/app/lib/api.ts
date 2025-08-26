@@ -4,6 +4,11 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
     ? 'https://laugh-it-out-memes.up.railway.app/api' 
     : 'http://localhost:8000/api');
 
+// GitHub API configuration
+const GITHUB_API_BASE = 'https://api.github.com';
+const GITHUB_REPO_OWNER = 'richarddushime';
+const GITHUB_REPO_NAME = 'TheBigMemesStore';
+
 // Types for API responses
 export interface User {
   user_id: string;
@@ -17,6 +22,7 @@ export interface User {
   meme_count: number;
   created_at: string;
   last_login?: string;
+  is_admin: boolean;
 }
 
 export interface Meme {
@@ -56,6 +62,39 @@ export interface Template {
   tags: string[];
   is_active: boolean;
   created_at: string;
+}
+
+// GitHub Repository Meme interface
+export interface GitHubMeme {
+  name: string;
+  path: string;
+  sha: string;
+  size: number;
+  url: string;
+  html_url: string;
+  git_url: string;
+  download_url: string;
+  type: string;
+  content?: string;
+  encoding?: string;
+  repository_owner?: string;
+  repository_name?: string;
+  repository_url?: string;
+}
+
+// Mixed Meme interface for combining local and GitHub memes
+export interface MixedMeme {
+  id: string;
+  title: string;
+  image_url: string;
+  source: 'local' | 'github';
+  originalMeme?: Meme;
+  githubMeme?: GitHubMeme;
+  like_count: number;
+  is_liked_by_user: boolean;
+  created_at: string;
+  created_by_username?: string;
+  created_by_profile_image?: string;
 }
 
 export interface MemeCollection {
@@ -451,6 +490,493 @@ class ApiClient {
 
   async searchUsers(query: string): Promise<User[]> {
     return this.request<User[]>(`/search/users/?q=${encodeURIComponent(query)}`);
+  }
+
+  // GitHub Repository methods
+  async getGitHubMemes(): Promise<GitHubMeme[]> {
+    try {
+      const response = await fetch(
+        `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents`,
+        {
+          headers: {
+            'Accept': 'application/vnd.github.v3+json',
+            'User-Agent': 'MemesWebApp/1.0',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`GitHub API error: ${response.status}`);
+      }
+
+      const contents = await response.json();
+      
+      // Filter for image files only
+      const imageFiles = contents.filter((item: GitHubMeme) => {
+        const extension = item.name.toLowerCase().split('.').pop();
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '');
+      });
+
+      return imageFiles;
+    } catch (error) {
+      console.error('Failed to fetch GitHub memes:', error);
+      throw error;
+    }
+  }
+
+  // Get approved GitHub repositories
+  async getApprovedGitHubRepositories(): Promise<any[]> {
+    try {
+      const response = await this.request<any[]>('/github-repositories/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get approved GitHub repositories:', error);
+      throw error;
+    }
+  }
+
+  // Get memes from a specific GitHub repository
+  async getGitHubRepoMemes(owner: string, repo: string, path?: string): Promise<GitHubMeme[]> {
+    try {
+      const apiPath = path ? `contents/${encodeURIComponent(path)}` : 'contents';
+      const response = await fetch(
+        `${GITHUB_API_BASE}/repos/${owner}/${repo}/${apiPath}`,
+        {
+          headers: {
+            'Accept': 'application/vnd.github.v3+json',
+            'User-Agent': 'MemesWebApp/1.0',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`GitHub API error: ${response.status}`);
+      }
+
+      const contents = await response.json();
+      
+      // If it's a single file, return it as an array
+      if (!Array.isArray(contents)) {
+        const extension = contents.name.toLowerCase().split('.').pop();
+        if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '')) {
+          return [contents];
+        }
+        return [];
+      }
+      
+      // Filter for image files only
+      const imageFiles = contents.filter((item: GitHubMeme) => {
+        const extension = item.name.toLowerCase().split('.').pop();
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '');
+      });
+
+      return imageFiles;
+    } catch (error) {
+      console.error('Failed to fetch GitHub repo memes:', error);
+      throw error;
+    }
+  }
+
+  async getGitHubMemeContent(path: string): Promise<string> {
+    try {
+      const response = await fetch(
+        `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${encodeURIComponent(path)}`,
+        {
+          headers: {
+            'Accept': 'application/vnd.github.v3+json',
+            'User-Agent': 'MemesWebApp/1.0',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`GitHub API error: ${response.status}`);
+      }
+
+      const content = await response.json();
+      return content.download_url;
+    } catch (error) {
+      console.error('Failed to fetch GitHub meme content:', error);
+      throw error;
+    }
+  }
+
+  // Mixed memes methods
+  async getMixedMemes(params?: {
+    category?: string;
+    tag?: string;
+    page?: number;
+    limit?: number;
+    includeGitHub?: boolean;
+  }): Promise<{ results: MixedMeme[]; count: number; next?: string; previous?: string }> {
+    try {
+      let localMixedMemes: MixedMeme[] = [];
+      let githubMixedMemes: MixedMeme[] = [];
+
+      // Try to get local memes, but don't fail if it doesn't work
+      try {
+        const localMemesResponse = await this.getMemes({
+          category: params?.category,
+          tag: params?.tag,
+          page: params?.page,
+          limit: params?.limit,
+        });
+
+        // Convert local memes to mixed format
+        localMixedMemes = localMemesResponse.results.map((meme: Meme) => ({
+          id: meme.meme_id,
+          title: meme.title,
+          image_url: meme.image_url,
+          source: 'local' as const,
+          originalMeme: meme,
+          like_count: meme.like_count,
+          is_liked_by_user: meme.is_liked_by_user,
+          created_at: meme.created_at,
+          created_by_username: meme.created_by_username,
+          created_by_profile_image: meme.created_by_profile_image,
+        }));
+      } catch (localError) {
+        console.warn('Failed to fetch local memes, falling back to GitHub memes only:', localError);
+        // Continue with empty local memes array
+      }
+
+      // Get GitHub memes if requested
+      if (params?.includeGitHub !== false) {
+        try {
+          const allGitHubMemes: GitHubMeme[] = [];
+          
+          // Get main repository memes
+          try {
+            const mainRepoMemes = await this.getGitHubMemes();
+            
+            // Add repository information to main repo memes
+            const mainRepoMemesWithInfo = mainRepoMemes.map(meme => ({
+              ...meme,
+              repository_owner: 'richarddushime',
+              repository_name: 'TheBigMemesStore',
+              repository_url: 'https://github.com/richarddushime/TheBigMemesStore'
+            }));
+            
+            allGitHubMemes.push(...mainRepoMemesWithInfo);
+          } catch (mainRepoError) {
+            console.warn('Failed to fetch main repository memes:', mainRepoError);
+          }
+          
+          // Get approved submissions
+          try {
+            const approvedRepos = await this.getApprovedGitHubRepositories();
+            
+            for (const repo of approvedRepos) {
+              try {
+                const repoMemes = await this.getGitHubRepoMemes(
+                  repo.repository_owner, 
+                  repo.repository_name,
+                  repo.repository_path
+                );
+                
+                // Add repository information to each meme
+                const memesWithRepoInfo = repoMemes.map(meme => ({
+                  ...meme,
+                  repository_owner: repo.repository_owner,
+                  repository_name: repo.repository_name,
+                  repository_url: repo.repository_url
+                }));
+                
+                allGitHubMemes.push(...memesWithRepoInfo);
+              } catch (repoError) {
+                console.warn(`Failed to load memes from ${repo.repository_owner}/${repo.repository_name}:`, repoError);
+              }
+            }
+          } catch (approvedError) {
+            console.warn('Failed to fetch approved repositories:', approvedError);
+          }
+          
+          // Convert GitHub memes to mixed format
+          githubMixedMemes = allGitHubMemes.map((meme: GitHubMeme) => ({
+            id: `github-${meme.sha}`,
+            title: meme.name.replace(/\.[^/.]+$/, ''), // Remove file extension
+            image_url: meme.download_url,
+            source: 'github' as const,
+            githubMeme: meme,
+            like_count: 0, // GitHub memes start with 0 likes
+            is_liked_by_user: false, // GitHub memes are not liked by default
+            created_at: new Date().toISOString(), // Use current date for GitHub memes
+            created_by_username: meme.repository_owner || 'Unknown', // Set the repository owner as username
+          }));
+        } catch (githubError) {
+          console.warn('Failed to fetch GitHub memes:', githubError);
+          // Continue with empty GitHub memes array
+        }
+      }
+
+      // Combine memes and remove duplicates based on ID
+      const allMemes = [...localMixedMemes, ...githubMixedMemes];
+      const uniqueMemes = this.removeDuplicates(allMemes);
+      
+      // If no memes available, return empty result
+      if (uniqueMemes.length === 0) {
+        return {
+          results: [],
+          count: 0,
+          next: undefined,
+          previous: undefined,
+        };
+      }
+      
+      // Create a deterministic shuffle based on page number
+      const shuffledMemes = this.deterministicShuffle(uniqueMemes, params?.page || 1);
+
+      // Apply pagination
+      const page = params?.page || 1;
+      const limit = params?.limit || 12;
+      const startIndex = (page - 1) * limit;
+      const endIndex = startIndex + limit;
+      const paginatedMemes = shuffledMemes.slice(startIndex, endIndex);
+
+      return {
+        results: paginatedMemes,
+        count: uniqueMemes.length,
+        next: endIndex < uniqueMemes.length ? `page=${page + 1}` : undefined,
+        previous: page > 1 ? `page=${page - 1}` : undefined,
+      };
+    } catch (error) {
+      console.error('Failed to fetch mixed memes:', error);
+      // Return empty result instead of throwing
+      return {
+        results: [],
+        count: 0,
+        next: undefined,
+        previous: undefined,
+      };
+    }
+  }
+
+  // Helper method to remove duplicates based on ID
+  private removeDuplicates(memes: MixedMeme[]): MixedMeme[] {
+    const seen = new Set();
+    return memes.filter(meme => {
+      if (seen.has(meme.id)) {
+        return false;
+      }
+      seen.add(meme.id);
+      return true;
+    });
+  }
+
+  // Helper method to create deterministic shuffle based on page
+  private deterministicShuffle<T>(array: T[], seed: number): T[] {
+    const shuffled = [...array];
+    // Use seed to create consistent shuffle for each page
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor((seed * (i + 1)) % (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }
+
+  // Helper method to shuffle array
+  private shuffleArray<T>(array: T[]): T[] {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }
+
+  // Like/Unlike mixed meme
+  async likeMixedMeme(memeId: string, source: 'local' | 'github'): Promise<void> {
+    if (source === 'local') {
+      await this.likeMeme(memeId);
+    } else {
+      // For GitHub memes, we could store likes in localStorage or a separate service
+      // For now, we'll just log the action
+      console.log(`Liked GitHub meme: ${memeId}`);
+    }
+  }
+
+  async unlikeMixedMeme(memeId: string, source: 'local' | 'github'): Promise<void> {
+    if (source === 'local') {
+      await this.unlikeMeme(memeId);
+    } else {
+      console.log(`Unliked GitHub meme: ${memeId}`);
+    }
+  }
+
+  // Share mixed meme
+  async shareMixedMeme(memeId: string, source: 'local' | 'github'): Promise<void> {
+    if (source === 'local') {
+      await this.shareMeme(memeId);
+    } else {
+      // For GitHub memes, we could implement social sharing
+      console.log(`Shared GitHub meme: ${memeId}`);
+    }
+  }
+
+  // Download meme
+  async downloadMeme(imageUrl: string, filename: string): Promise<void> {
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Failed to download meme:', error);
+      throw error;
+    }
+  }
+
+  // Submit GitHub repository for review
+  async submitGitHubRepository(submission: {
+    repository_url: string;
+    description: string;
+    contact_email?: string;
+  }): Promise<{ message: string; submission_id: string }> {
+    try {
+      const response = await this.request<{ message: string; submission_id: string }>('/github-submissions/', {
+        method: 'POST',
+        body: JSON.stringify(submission),
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to submit GitHub repository:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Get GitHub repository submissions
+  async getGitHubSubmissions(): Promise<any[]> {
+    try {
+      const response = await this.request<any[]>('/github-submissions/list/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get GitHub submissions:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Update GitHub submission status
+  async updateGitHubSubmissionStatus(
+    submissionId: string, 
+    status: string, 
+    notes?: string
+  ): Promise<any> {
+    try {
+      const response = await this.request<any>(`/github-submissions/${submissionId}/update-status/`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, admin_notes: notes }),
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to update submission status:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Get all users
+  async getAllUsers(): Promise<any[]> {
+    try {
+      const response = await this.request<any[]>('/admin/users/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get users:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Delete user (actually deactivates)
+  async deleteUser(userId: string): Promise<any> {
+    try {
+      const response = await this.request<any>(`/admin/users/${userId}/delete/`, {
+        method: 'DELETE',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to deactivate user:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Update user status
+  async updateUserStatus(
+    userId: string, 
+    updates: { is_active?: boolean; is_verified?: boolean; is_staff?: boolean }
+  ): Promise<any> {
+    try {
+      const response = await this.request<any>(`/admin/users/${userId}/update-status/`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to update user status:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Get all memes
+  async getAllMemes(): Promise<any[]> {
+    try {
+      const response = await this.request<any[]>('/admin/memes/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get memes:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Delete meme
+  async deleteMemeAdmin(memeId: string): Promise<any> {
+    try {
+      const response = await this.request<any>(`/admin/memes/${memeId}/delete/`, {
+        method: 'DELETE',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to delete meme:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Update meme status
+  async updateMemeStatus(
+    memeId: string, 
+    updates: { is_approved?: boolean; is_featured?: boolean; status?: string }
+  ): Promise<any> {
+    try {
+      const response = await this.request<any>(`/admin/memes/${memeId}/update-status/`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to update meme status:', error);
+      throw error;
+    }
   }
 }
 
