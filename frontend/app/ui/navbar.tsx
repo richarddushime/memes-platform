@@ -14,6 +14,8 @@ import {
   HeartIcon,
   PhotoIcon,
   UserGroupIcon,
+  CodeBracketIcon,
+  ShieldCheckIcon,
 } from "@heroicons/react/24/outline"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -43,7 +45,7 @@ const authenticatedLinks = [
 export default function Navbar() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
-  const { user, isAuthenticated, logout, isLoading } = useAuth()
+  const { user, isAuthenticated, isAdmin, logout, isLoading } = useAuth()
 
   const links = isAuthenticated ? authenticatedLinks : publicLinks
 
@@ -97,6 +99,15 @@ export default function Navbar() {
             <div className="flex items-center space-x-4">
               {isAuthenticated ? (
                 <div className="flex items-center space-x-3">
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      className="flex items-center space-x-2 text-sm font-medium text-indigo-600 hover:text-indigo-900"
+                    >
+                      <ShieldCheckIcon className="w-4 h-4" />
+                      <span className="hidden lg:block">Admin</span>
+                    </Link>
+                  )}
                   <Link
                     href="/users/profile"
                     className="flex items-center space-x-2 text-sm font-medium text-gray-700 hover:text-gray-900"
@@ -183,6 +194,16 @@ export default function Navbar() {
               <div className="border-t border-gray-200 pt-4 mt-4">
                 {isAuthenticated ? (
                   <div className="space-y-2">
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setIsOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2 rounded-md text-base font-medium text-indigo-600 hover:bg-indigo-50"
+                      >
+                        <ShieldCheckIcon className="w-5 h-5" />
+                        Admin Dashboard
+                      </Link>
+                    )}
                     <Link
                       href="/users/profile"
                       onClick={() => setIsOpen(false)}

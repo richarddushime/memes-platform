@@ -203,4 +203,70 @@ class ContactForm(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.subject} ({self.submitted_at.strftime('%Y-%m-%d')})"
+
+
+class GitHubRepositorySubmission(models.Model):
+    """GitHub repository submission for meme collection review"""
+    STATUS_CHOICES = [
+        ('PENDING', 'Pending Review'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+        ('INTEGRATED', 'Integrated'),
+    ]
+    
+    submission_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    repository_url = models.URLField(help_text="GitHub repository URL")
+    description = models.TextField(help_text="Description of the repository and its contents")
+    contact_email = models.EmailField(blank=True, null=True, help_text="Contact email for notifications")
+    
+    # Admin review fields
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    admin_notes = models.TextField(blank=True, help_text="Admin notes and review comments")
+    reviewed_by = models.ForeignKey(
+        User, 
+        on_delete=models.SET_NULL, 
+        null=True, 
+        blank=True, 
+        related_name='reviewed_submissions'
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    
+    # Repository metadata (extracted from GitHub)
+    repository_name = models.CharField(max_length=200, blank=True)
+    repository_owner = models.CharField(max_length=100, blank=True)
+    repository_path = models.CharField(max_length=500, blank=True, help_text="Path within the repository (e.g., 'images', 'memes/folder')")
+    repository_description = models.TextField(blank=True)
+    repository_stars = models.PositiveIntegerField(default=0)
+    repository_language = models.CharField(max_length=50, blank=True)
+    
+    # Timestamps
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        db_table = 'github_repository_submissions'
+        verbose_name = 'GitHub Repository Submission'
+        verbose_name_plural = 'GitHub Repository Submissions'
+        ordering = ['-submitted_at']
+        indexes = [
+            models.Index(fields=['status']),
+            models.Index(fields=['submitted_at']),
+            models.Index(fields=['repository_owner', 'repository_name']),
+        ]
+    
+    def __str__(self):
+        return f"{self.repository_owner}/{self.repository_name} - {self.status}"
+    
+    def save(self, *args, **kwargs):
+        # Extract repository owner and name from URL
+        if self.repository_url and not self.repository_name:
+            try:
+                # Parse GitHub URL: https://github.com/owner/repo
+                parts = self.repository_url.rstrip('/').split('/')
+                if len(parts) >= 2:
+                    self.repository_owner = parts[-2]
+                    self.repository_name = parts[-1]
+            except:
+                pass
+        super().save(*args, **kwargs)
         

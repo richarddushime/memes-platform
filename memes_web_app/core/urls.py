@@ -42,4 +42,20 @@ urlpatterns = [
     
     # Contact form endpoint
     path('contact/', views.submit_contact_form, name='submit_contact_form'),
+    
+    # GitHub repository submission endpoint
+    path('github-submissions/', views.submit_github_repository, name='submit_github_repository'),
+    path('github-submissions/list/', views.get_github_submissions, name='get_github_submissions'),
+    path('github-submissions/<uuid:submission_id>/update-status/', views.update_github_submission_status, name='update_github_submission_status'),
+    path('github-repositories/', views.get_approved_github_repositories, name='get_approved_github_repositories'),
+    
+    # Admin user management endpoints
+    path('admin/users/', views.get_all_users, name='get_all_users'),
+    path('admin/users/<uuid:user_id>/delete/', views.delete_user, name='delete_user'),
+    path('admin/users/<uuid:user_id>/update-status/', views.update_user_status, name='update_user_status'),
+    
+    # Admin meme management endpoints
+    path('admin/memes/', views.get_all_memes, name='get_all_memes'),
+    path('admin/memes/<uuid:meme_id>/delete/', views.delete_meme, name='delete_meme'),
+    path('admin/memes/<uuid:meme_id>/update-status/', views.update_meme_status, name='update_meme_status'),
 ]

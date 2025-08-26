@@ -84,6 +84,7 @@ class UserSerializer(serializers.ModelSerializer):
     """
     profile_image_url = serializers.SerializerMethodField()
     meme_count = serializers.SerializerMethodField()
+    is_admin = serializers.SerializerMethodField()
     
     class Meta:
         model = User
@@ -91,16 +92,18 @@ class UserSerializer(serializers.ModelSerializer):
             'user_id', 'username', 'email',
             'profile_image_url', 'is_verified',
             'total_memes_created', 'total_likes_received', 'meme_count',
-            'created_at', 'last_login'
+            'created_at', 'last_login', 'is_admin'
         )
-        read_only_fields = ('user_id', 'created_at', 'last_login')
+        read_only_fields = ('user_id', 'created_at', 'last_login', 'is_admin')
     
     def get_profile_image_url(self, obj):
         return obj.get_profile_image_url()
     
-    
     def get_meme_count(self, obj):
         return obj.memes.count()
+    
+    def get_is_admin(self, obj):
+        return obj.is_staff or obj.is_superuser
 
 
 class UserStatsSerializer(serializers.Serializer):
