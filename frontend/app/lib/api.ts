@@ -4,6 +4,13 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
     ? 'https://laugh-it-out-memes.up.railway.app/api' 
     : 'http://localhost:8000/api');
 
+console.log('API Configuration:', {
+  NODE_ENV: process.env.NODE_ENV,
+  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+  API_BASE_URL,
+  isProduction: process.env.NODE_ENV === 'production'
+});
+
 // GitHub API configuration
 const GITHUB_API_BASE = 'https://api.github.com';
 const GITHUB_REPO_OWNER = 'richarddushime';

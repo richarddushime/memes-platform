@@ -7,6 +7,7 @@ import { apiClient } from '@/app/lib/api';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import ApiDebug from '@/app/ui/api-debug';
+import ProductionDebug from '@/app/ui/production-debug';
 import {
   ShieldCheckIcon,
   ClockIcon,
@@ -333,6 +334,11 @@ export default function AdminDashboard() {
           {/* API Debug Component */}
           <div className="mb-8">
             <ApiDebug />
+          </div>
+
+          {/* Production Debug Component */}
+          <div className="mb-8">
+            <ProductionDebug />
           </div>
 
           {/* Quick Actions Card */}
