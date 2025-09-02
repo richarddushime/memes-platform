@@ -887,6 +887,20 @@ class ApiClient {
     }
   }
 
+  // Admin: Delete GitHub submission
+  async deleteGitHubSubmission(submissionId: string): Promise<any> {
+    try {
+      const response = await this.request<any>(`/github-submissions/${submissionId}/delete/`, {
+        method: 'DELETE',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to delete submission:', error);
+      throw error;
+    }
+  }
+
   // Admin: Get all users
   async getAllUsers(): Promise<any[]> {
     try {

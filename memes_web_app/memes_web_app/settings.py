@@ -349,3 +349,11 @@ LOGGING = {
 # CUSTOM USER MODEL
 # ============================================================================
 AUTH_USER_MODEL = 'users_ops.User'
+
+# ============================================================================
+# ADMIN LOGGING DISABLED (UUID compatibility)
+# ============================================================================
+ADMIN_LOGGING_ENABLED = False
+
+# Disable admin recent actions to prevent UUID issues
+ADMIN_RECENT_ACTIONS_ENABLED = False

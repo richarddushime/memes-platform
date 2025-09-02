@@ -94,7 +94,7 @@ export default function AdminDashboard() {
   
   // Confirmation states
   const [deleteConfirm, setDeleteConfirm] = useState<{
-    type: 'user' | 'meme' | null;
+    type: 'user' | 'meme' | 'submission' | null;
     id: string;
     name: string;
   } | null>(null);
@@ -211,6 +211,16 @@ export default function AdminDashboard() {
     }
   };
 
+  const handleSubmissionDelete = async (submissionId: string) => {
+    try {
+      await apiClient.deleteGitHubSubmission(submissionId);
+      await loadSubmissions();
+      setDeleteConfirm(null);
+    } catch (error: any) {
+      setError(error.message || 'Failed to delete submission');
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PENDING':
@@ -306,6 +316,49 @@ export default function AdminDashboard() {
             </nav>
           </div>
 
+          {/* Quick Actions Card */}
+          <div className="mb-8">
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <a
+                  href="http://localhost:8000/admin/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center justify-center space-y-2 bg-indigo-600 text-white px-4 py-4 rounded-lg hover:bg-indigo-700 transition-colors text-center"
+                >
+                  <CogIcon className="w-6 h-6" />
+                  <span className="text-sm font-medium">Django Admin Panel</span>
+                  <span className="text-xs opacity-80">Full database access</span>
+                </a>
+                <button
+                  onClick={() => setActiveTab('users')}
+                  className="flex flex-col items-center justify-center space-y-2 bg-green-600 text-white px-4 py-4 rounded-lg hover:bg-green-700 transition-colors text-center"
+                >
+                  <UsersIcon className="w-6 h-6" />
+                  <span className="text-sm font-medium">Manage Users</span>
+                  <span className="text-xs opacity-80">View, edit, deactivate</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('memes')}
+                  className="flex flex-col items-center justify-center space-y-2 bg-blue-600 text-white px-4 py-4 rounded-lg hover:bg-blue-700 transition-colors text-center"
+                >
+                  <PhotoIcon className="w-6 h-6" />
+                  <span className="text-sm font-medium">Manage Memes</span>
+                  <span className="text-xs opacity-80">Approve, feature, delete</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('submissions')}
+                  className="flex flex-col items-center justify-center space-y-2 bg-purple-600 text-white px-4 py-4 rounded-lg hover:bg-purple-700 transition-colors text-center"
+                >
+                  <CodeBracketIcon className="w-6 h-6" />
+                  <span className="text-sm font-medium">Review Submissions</span>
+                  <span className="text-xs opacity-80">GitHub repositories</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
@@ -398,6 +451,9 @@ export default function AdminDashboard() {
             <div className="bg-white rounded-lg shadow">
               <div className="px-6 py-4 border-b border-gray-200">
                 <h2 className="text-lg font-semibold text-gray-900">User Management</h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  Staff users cannot be deactivated for security reasons
+                </p>
               </div>
               
               {loadingUsers ? (
@@ -488,9 +544,11 @@ export default function AdminDashboard() {
                               </button>
                                                              <button
                                  onClick={() => setDeleteConfirm({ type: 'user', id: user.user_id, name: user.username })}
-                                 className="text-red-600 hover:text-red-900"
+                                 className={`text-red-600 hover:text-red-900 ${
+                                   user.is_staff ? 'opacity-50 cursor-not-allowed' : 'hover:text-red-900'
+                                 }`}
                                  disabled={user.is_staff}
-                                 title="Deactivate user"
+                                 title={user.is_staff ? "Cannot deactivate staff users" : "Deactivate user"}
                                >
                                  <TrashIcon className="w-4 h-4" />
                                </button>
@@ -722,6 +780,12 @@ export default function AdminDashboard() {
                               >
                                 <EyeIcon className="w-5 h-5" />
                               </button>
+                              <button
+                                onClick={() => setDeleteConfirm({ type: 'submission', id: submission.submission_id, name: `${submission.repository_owner}/${submission.repository_name}` })}
+                                className="text-red-600 hover:text-red-900"
+                              >
+                                <TrashIcon className="w-5 h-5" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -750,7 +814,9 @@ export default function AdminDashboard() {
                  <p className="text-sm text-gray-500">
                    {deleteConfirm.type === 'user' 
                      ? 'Are you sure you want to deactivate this user? They will no longer be able to access the platform.'
-                     : 'Are you sure you want to delete this meme?'
+                     : deleteConfirm.type === 'meme'
+                     ? 'Are you sure you want to delete this meme?'
+                     : 'Are you sure you want to delete this submission?'
                    }
                  </p>
                  <p className="text-sm font-medium text-gray-900 mt-2">
@@ -770,6 +836,8 @@ export default function AdminDashboard() {
                        handleUserDelete(deleteConfirm.id);
                      } else if (deleteConfirm.type === 'meme') {
                        handleMemeDelete(deleteConfirm.id);
+                     } else if (deleteConfirm.type === 'submission') {
+                       handleSubmissionDelete(deleteConfirm.id);
                      }
                    }}
                    className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"

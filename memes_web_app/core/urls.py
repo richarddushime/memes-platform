@@ -47,6 +47,7 @@ urlpatterns = [
     path('github-submissions/', views.submit_github_repository, name='submit_github_repository'),
     path('github-submissions/list/', views.get_github_submissions, name='get_github_submissions'),
     path('github-submissions/<uuid:submission_id>/update-status/', views.update_github_submission_status, name='update_github_submission_status'),
+    path('github-submissions/<uuid:submission_id>/delete/', views.delete_github_submission, name='delete_github_submission'),
     path('github-repositories/', views.get_approved_github_repositories, name='get_approved_github_repositories'),
     
     # Admin user management endpoints

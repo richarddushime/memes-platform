@@ -483,6 +483,41 @@ def update_github_submission_status(request, submission_id):
         )
 
 
+@api_view(['DELETE'])
+@permission_classes([permissions.IsAuthenticated])
+def delete_github_submission(request, submission_id):
+    """
+    Delete GitHub repository submission (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        submission = GitHubRepositorySubmission.objects.get(submission_id=submission_id)
+        repository_name = f"{submission.repository_owner}/{submission.repository_name}"
+        
+        submission.delete()
+
+        return Response({
+            'message': f'Submission {repository_name} deleted successfully',
+            'submission_id': str(submission_id)
+        }, status=status.HTTP_200_OK)
+
+    except GitHubRepositorySubmission.DoesNotExist:
+        return Response(
+            {'error': 'Submission not found'}, 
+            status=status.HTTP_404_NOT_FOUND
+        )
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def get_all_users(request):
@@ -639,24 +674,30 @@ def get_all_memes(request):
         
         memes_data = []
         for meme in memes:
-            memes_data.append({
-                'meme_id': str(meme.meme_id),
-                'title': meme.title,
-                'description': meme.description,
-                'image_url': meme.image.url if meme.image else None,
-                'status': meme.status,
-                'is_approved': meme.is_approved,
-                'is_featured': meme.is_featured,
-                'like_count': meme.like_count,
-                'view_count': meme.view_count,
-                'created_by_username': meme.created_by.username if meme.created_by else None,
-                'created_at': meme.created_at.isoformat(),
-                'updated_at': meme.updated_at.isoformat() if meme.updated_at else None,
-            })
+            try:
+                memes_data.append({
+                    'meme_id': str(meme.meme_id),
+                    'title': meme.title or '',
+                    'description': meme.description or '',
+                    'image_url': meme.image.url if meme.image else None,
+                    'status': meme.status or 'DRAFT',
+                    'is_approved': getattr(meme, 'is_approved', False),
+                    'is_featured': getattr(meme, 'is_featured', False),
+                    'like_count': getattr(meme, 'likes', 0),
+                    'view_count': getattr(meme, 'views', 0),
+                    'created_by_username': meme.created_by.username if meme.created_by else 'Unknown',
+                    'created_at': meme.created_at.isoformat() if meme.created_at else None,
+                    'updated_at': meme.updated_at.isoformat() if meme.updated_at else None,
+                })
+            except Exception as meme_error:
+                # Log the error but continue with other memes
+                print(f"Error processing meme {meme.meme_id}: {meme_error}")
+                continue
 
         return Response(memes_data, status=status.HTTP_200_OK)
 
     except Exception as e:
+        print(f"Error in get_all_memes: {e}")
         return Response(
             {'error': str(e)}, 
             status=status.HTTP_500_INTERNAL_SERVER_ERROR

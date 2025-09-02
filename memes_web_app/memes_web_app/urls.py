@@ -16,6 +16,8 @@ from rest_framework_simplejwt.views import (
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
+
 
 # Health check endpoint for Railway
 def health_check(request):
