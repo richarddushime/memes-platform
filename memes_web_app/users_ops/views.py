@@ -1,7 +1,14 @@
 from django.contrib.auth import login, logout
-from django.db.models import Count, Sum, F, Q
+from django.contrib.auth import authenticate
 from django.shortcuts import get_object_or_404
+from django.db.models import Q, Count, Sum
 from django.utils import timezone
+from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
 from datetime import timedelta
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import api_view, permission_classes, action
@@ -14,7 +21,6 @@ from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from django.utils.crypto import get_random_string
-
 from .models import User, UserProfile, UserActivity, PasswordResetToken
 from .serializers import (
     UserRegistrationSerializer, UserLoginSerializer, UserSerializer,

@@ -4,13 +4,6 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ||
     ? 'https://laugh-it-out-memes.up.railway.app/api' 
     : 'http://localhost:8000/api');
 
-console.log('API Configuration:', {
-  NODE_ENV: process.env.NODE_ENV,
-  NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
-  API_BASE_URL,
-  isProduction: process.env.NODE_ENV === 'production'
-});
-
 // GitHub API configuration
 const GITHUB_API_BASE = 'https://api.github.com';
 const GITHUB_REPO_OWNER = 'richarddushime';
@@ -240,42 +233,16 @@ class ApiClient {
       ...options,
     };
 
-    // Debug logging
-    console.log('API Request:', {
-      url,
-      method: config.method || 'GET',
-      headers: config.headers,
-      body: config.body,
-      baseUrl: this.baseUrl,
-      endpoint
-    });
-
     try {
       const response = await fetch(url, config);
       
-      console.log('API Response:', {
-        status: response.status,
-        statusText: response.statusText,
-        headers: Object.fromEntries(response.headers.entries()),
-        url: response.url
-      });
-      
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('API Error Response:', errorData);
         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
 
       return await response.json();
     } catch (error) {
-      console.error('API request failed:', {
-        error,
-        url,
-        method: config.method || 'GET',
-        baseUrl: this.baseUrl,
-        endpoint
-      });
-      
       // Provide more specific error messages
       if (error instanceof TypeError && error.message.includes('fetch')) {
         throw new Error(`Network error: Unable to connect to ${this.baseUrl}. Please check your internet connection and try again.`);

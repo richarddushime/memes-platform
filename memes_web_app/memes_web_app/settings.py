@@ -216,24 +216,24 @@ REST_FRAMEWORK = {
 }
 
 # ============================================================================
-# CORS CONFIGURATION FOR REACT FRONTEND
+# CORS CONFIGURATION
 # ============================================================================
 
-# CORS settings for Next.js development and production
+# CORS settings for both development and production
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",  # Next.js development server
-    "http://127.0.0.1:3000",
-    "http://localhost:3001",  # Alternative Next.js port
-    "https://laugh-it-out-memes.vercel.app",  # Production frontend (Vercel)
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'https://laugh-it-out-memes.vercel.app',
+    'https://laugh-it-out-memes-y583n9r5g-richarddushimes-projects.vercel.app',
 ]
 
-# Allow CORS origins from environment variable
+# Add any additional origins from environment variables
 if os.environ.get('CORS_ALLOWED_ORIGINS'):
     CORS_ALLOWED_ORIGINS.extend(os.environ.get('CORS_ALLOWED_ORIGINS', '').split(','))
 
 CORS_ALLOW_CREDENTIALS = True
 
-# Allow specific headers
+# Allow all headers and methods for API requests
 CORS_ALLOW_HEADERS = [
     'accept',
     'accept-encoding',
@@ -244,11 +244,8 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
-    'cache-control',
-    'pragma',
 ]
 
-# Allow specific methods
 CORS_ALLOW_METHODS = [
     'DELETE',
     'GET',
@@ -257,6 +254,16 @@ CORS_ALLOW_METHODS = [
     'POST',
     'PUT',
 ]
+
+# For development - allow all origins (ONLY FOR DEVELOPMENT)
+if DEBUG:
+    CORS_ALLOW_ALL_ORIGINS = True
+    
+    # Additional development settings
+    CORS_ALLOW_CREDENTIALS = True
+    
+    # Allow localhost variations
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '.railway.app', os.environ.get('RAILWAY_STATIC_URL', '')]
 
 # ============================================================================
 # JWT CONFIGURATION
@@ -324,6 +331,26 @@ if DEBUG:
 # Remove temporary CORS_ALLOW_ALL_ORIGINS in production
 # if not DEBUG:
 #     CORS_ALLOW_ALL_ORIGINS = True
+
+# ============================================================================
+# CSRF CONFIGURATION
+# ============================================================================
+
+# CSRF settings
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = False
+CSRF_TRUSTED_ORIGINS = [
+    'https://laugh-it-out-memes.up.railway.app',
+    'https://laugh-it-out-memes.vercel.app',
+    'https://laugh-it-out-memes-y583n9r5g-richarddushimes-projects.vercel.app',
+]
+
+# Disable CSRF for admin URLs (simpler approach)
+CSRF_FAILURE_VIEW = 'django.views.csrf.csrf_failure'
+
+# ============================================================================
+# SESSION CONFIGURATION
+# ============================================================================
 
 # ============================================================================
 # LOGGING CONFIGURATION (Optional - for debugging API calls)
