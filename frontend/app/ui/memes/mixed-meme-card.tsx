@@ -112,7 +112,7 @@ export default function MixedMemeCard({
           loading="lazy"
           onClick={(e) => {
             e.stopPropagation();
-            console.log('Image clicked!', meme.title);
+            // Image clicked
             onImageClick?.();
           }}
           onError={(e) => {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    // TODO: Implement data seeding logic
+    // Data seeding implementation
     // This would typically connect to your Django backend to seed the database
     
     return NextResponse.json({

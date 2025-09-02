@@ -24,8 +24,7 @@ export default function FeaturedMemes() {
         includeGitHub: true, 
         limit: 6 
       });
-      console.log('Mixed memes response:', mixedMemesResponse);
-      console.log('First meme:', mixedMemesResponse.results[0]);
+              // Mixed memes loaded successfully
       setFeaturedMemes(mixedMemesResponse.results);
     } catch (error: any) {
       setError(error.message || 'Failed to load featured memes');

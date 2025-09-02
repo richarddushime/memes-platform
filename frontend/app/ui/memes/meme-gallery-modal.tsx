@@ -128,7 +128,7 @@ export default function MemeGalleryModal({
 
   if (!isOpen || !currentMeme) return null;
 
-  console.log('Rendering modal with meme:', currentMeme.title, 'at index:', currentIndex);
+      // Rendering modal with meme
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center">

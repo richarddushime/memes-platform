@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/auth/request-password-reset/', {
+              const response = await fetch('/api/auth/request-password-reset/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -47,11 +47,10 @@ export default function ForgotPasswordPage() {
       if (response.ok && data.success) {
         success('Reset link sent!', 'Check your email for password reset instructions.');
         
-        // In development, show the reset URL
-        if (data.reset_url) {
-          console.log('Reset URL (development only):', data.reset_url);
-          alert(`Development: Reset URL: ${data.reset_url}`);
-        }
+                  // Reset URL generated successfully
+          if (data.reset_url) {
+            // Success - reset URL generated
+          }
         
         setEmail('');
       } else {

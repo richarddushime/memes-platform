@@ -37,7 +37,7 @@ function ResetPasswordForm() {
 
   const validateToken = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/auth/validate-reset-token/', {
+              const response = await fetch('/api/auth/validate-reset-token/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -101,7 +101,7 @@ function ResetPasswordForm() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/auth/reset-password/', {
+              const response = await fetch('/api/auth/reset-password/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

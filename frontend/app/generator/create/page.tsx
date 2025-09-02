@@ -44,11 +44,11 @@ export default function CreatePage() {
   }, [isAuthenticated, isLoading, router]);
 
   const handleSuccess = (memeId: string) => {
-    console.log('Success handler called with memeId:', memeId);
+            // Success handler called with memeId
     if (memeId && memeId !== 'undefined') {
       router.push(`/memes/${memeId}`);
     } else {
-      console.error('Invalid meme ID received:', memeId);
+              // Invalid meme ID received
       // Redirect to memes page instead
       router.push('/memes');
     }

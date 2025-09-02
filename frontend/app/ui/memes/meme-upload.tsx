@@ -150,8 +150,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       }
 
       const newMeme = await apiClient.createMeme(uploadData);
-      console.log('Created meme response:', newMeme);
-      console.log('Meme ID:', newMeme.meme_id);
+              // Meme created successfully
       onSuccess?.(newMeme.meme_id);
     } catch (error: any) {
       setError(error.message || 'Failed to upload meme');

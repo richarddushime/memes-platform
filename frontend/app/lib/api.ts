@@ -829,7 +829,6 @@ class ApiClient {
     } else {
       // For GitHub memes, we could store likes in localStorage or a separate service
       // For now, we'll just log the action
-      console.log(`Liked GitHub meme: ${memeId}`);
     }
   }
 
@@ -837,7 +836,7 @@ class ApiClient {
     if (source === 'local') {
       await this.unlikeMeme(memeId);
     } else {
-      console.log(`Unliked GitHub meme: ${memeId}`);
+      // GitHub meme unliked
     }
   }
 
@@ -847,7 +846,6 @@ class ApiClient {
       await this.shareMeme(memeId);
     } else {
       // For GitHub memes, we could implement social sharing
-      console.log(`Shared GitHub meme: ${memeId}`);
     }
   }
 
@@ -1024,6 +1022,39 @@ class ApiClient {
       return response;
     } catch (error) {
       console.error('Failed to update meme status:', error);
+      throw error;
+    }
+  }
+
+  async likeGitHubMeme(memeId: string): Promise<void> {
+    try {
+      await this.request(`/github-memes/${memeId}/like/`, {
+        method: 'POST',
+      });
+    } catch (error) {
+      console.error('Failed to like GitHub meme:', error);
+      throw error;
+    }
+  }
+
+  async unlikeGitHubMeme(memeId: string): Promise<void> {
+    try {
+      await this.request(`/github-memes/${memeId}/unlike/`, {
+        method: 'DELETE',
+      });
+    } catch (error) {
+      console.error('Failed to unlike GitHub meme:', error);
+      throw error;
+    }
+  }
+
+  async shareGitHubMeme(memeId: string): Promise<void> {
+    try {
+      await this.request(`/github-memes/${memeId}/share/`, {
+        method: 'POST',
+      });
+    } catch (error) {
+      console.error('Failed to share GitHub meme:', error);
       throw error;
     }
   }

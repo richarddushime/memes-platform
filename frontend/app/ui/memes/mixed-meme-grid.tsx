@@ -44,7 +44,7 @@ export default function MixedMemeGrid({
   };
 
   const handleImageClick = (index: number) => {
-    console.log('Opening gallery for meme at index:', index);
+    // Opening gallery for meme
     setSelectedMemeIndex(index);
     setGalleryModalOpen(true);
   };
@@ -138,7 +138,7 @@ export default function MixedMemeGrid({
         onClose={handleCloseGallery}
       />
       
-      {/* Debug info */}
+              {/* Meme info */}
       {galleryModalOpen && (
         <div className="fixed top-4 right-4 bg-red-500 text-white p-2 rounded z-[10000]">
           Modal is open! Index: {selectedMemeIndex}

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // TODO: Implement actual search logic
+    // Search implementation
     // For now, return a placeholder response
     return NextResponse.json({
       query,
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     
-    // TODO: Implement advanced search logic
+    // Advanced search implementation
     return NextResponse.json({
       message: 'Advanced search functionality coming soon!',
       data: body

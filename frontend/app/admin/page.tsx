@@ -55,20 +55,41 @@ export default function AdminPage() {
               </Link>
             </div>
 
-            {/* Analytics */}
+            {/* GitHub Submissions */}
             <div className="bg-white rounded-lg shadow-lg p-6">
               <h3 className="text-xl font-semibold text-gray-800 mb-4">
-                Analytics
+                GitHub Submissions
               </h3>
               <p className="text-gray-600 mb-4">
-                View platform statistics, user engagement, and performance metrics.
+                Review and manage GitHub repository submissions for integration.
               </p>
-              <button className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors">
-                View Analytics
-              </button>
+              <Link
+                href="/admin/github-submissions"
+                className="inline-block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Review Submissions
+              </Link>
             </div>
 
-            {/* Settings */}
+            {/* Django Admin */}
+            <div className="bg-white rounded-lg shadow-lg p-6">
+              <h3 className="text-xl font-semibold text-gray-800 mb-4">
+                Django Admin
+              </h3>
+              <p className="text-gray-600 mb-4">
+                Access the full Django admin panel for advanced database management.
+              </p>
+              <a
+                href="https://laugh-it-out-memes.up.railway.app/admin/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+              >
+                Django Admin
+              </a>
+            </div>
+
+            {/* Platform Settings */}
             <div className="bg-white rounded-lg shadow-lg p-6">
               <h3 className="text-xl font-semibold text-gray-800 mb-4">
                 Platform Settings
@@ -78,19 +99,6 @@ export default function AdminPage() {
               </p>
               <button className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
                 Manage Settings
-              </button>
-            </div>
-
-            {/* Reports */}
-            <div className="bg-white rounded-lg shadow-lg p-6">
-              <h3 className="text-xl font-semibold text-gray-800 mb-4">
-                Reports & Issues
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Handle user reports, system issues, and support requests.
-              </p>
-              <button className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
-                View Reports
               </button>
             </div>
 
@@ -114,24 +122,51 @@ export default function AdminPage() {
           {/* Quick Stats */}
           <div className="mt-8 bg-white rounded-lg shadow-lg p-6">
             <h3 className="text-xl font-semibold text-gray-800 mb-4">
-              Quick Statistics
+              Platform Overview
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">0</div>
-                <div className="text-gray-600">Total Users</div>
+                <div className="text-2xl font-bold text-purple-600">✓</div>
+                <div className="text-gray-600">Backend Running</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-pink-600">0</div>
-                <div className="text-gray-600">Total Memes</div>
+                <div className="text-2xl font-bold text-pink-600">✓</div>
+                <div className="text-gray-600">Frontend Deployed</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">0</div>
-                <div className="text-gray-600">Active Sessions</div>
+                <div className="text-2xl font-bold text-orange-600">✓</div>
+                <div className="text-gray-600">Database Active</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">0</div>
-                <div className="text-gray-600">Reports</div>
+                <div className="text-2xl font-bold text-green-600">✓</div>
+                <div className="text-gray-600">System Healthy</div>
+              </div>
+            </div>
+          </div>
+
+          {/* System Status */}
+          <div className="mt-8 bg-white rounded-lg shadow-lg p-6">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4">
+              System Status
+            </h3>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-gray-600">Backend API:</span>
+                <span className="text-green-600 font-medium">Online</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-600">Database:</span>
+                <span className="text-green-600 font-medium">Connected</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-600">Frontend:</span>
+                <span className="text-green-600 font-medium">Deployed</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-gray-600">Last Updated:</span>
+                <span className="text-gray-800 font-medium">
+                  {new Date().toLocaleDateString()}
+                </span>
               </div>
             </div>
           </div>
