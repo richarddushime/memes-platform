@@ -11,7 +11,6 @@ restartPolicyType = "ON_FAILURE"
 healthcheckTimeout = 60
 restartPolicyMaxRetries = 5
 
-
 [deploy.variables]
 SECRET_KEY = "d72yqDCYz270TygjpLhCA5oW9yqNPtTRloRsWx2VyFEIhWSk1xfCD0HcYG2nJ4JYRr0"
 DEBUG = "False"
@@ -27,11 +26,8 @@ SECURE_SSL_REDIRECT = "True"
 SECURE_PROXY_SSL_HEADER = "True"
 
 # Database variables - Railway PostgreSQL (auto-injected)
-# DB_NAME = "your-db-name"
-# DB_USER = "your-db-user"
-# DB_PASSWORD = "your-db-password"
-# DB_HOST = "your-db-host"
-# DB_PORT = "5432"
+# DO NOT set these manually - Railway will inject them automatically
+# PGHOST, PGUSER, PGPASSWORD, PGDATABASE, PGPORT will be provided by Railway
 
 # Optional: Sentry for error tracking
 # SENTRY_DSN = "https://your-sentry-dsn@sentry.io/project-id"
