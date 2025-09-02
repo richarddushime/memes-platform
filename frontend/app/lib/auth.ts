@@ -67,7 +67,7 @@ export function useAuthState() {
   const register = async (userData: RegisterData) => {
     try {
       setIsLoading(true);
-      const newUser = await apiClient.register(userData);
+      await apiClient.register(userData);
       // After registration, automatically log in
       await login({ email: userData.email, password: userData.password });
     } catch (error) {
@@ -114,12 +114,14 @@ export function useAuthState() {
 }
 
 // Utility function to handle API errors
-export function handleApiError(error: any): string {
-  if (error?.response?.data?.message) {
-    return error.response.data.message;
+export function handleApiError(error: unknown): string {
+  if (error && typeof error === 'object' && 'response' in error && 
+      error.response && typeof error.response === 'object' && 'data' in error.response &&
+      error.response.data && typeof error.response.data === 'object' && 'message' in error.response.data) {
+    return String(error.response.data.message);
   }
-  if (error?.message) {
-    return error.message;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String(error.message);
   }
   return 'An unexpected error occurred';
 }

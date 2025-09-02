@@ -295,6 +295,10 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    
+    # SSL/HTTPS settings for production
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'False').lower() == 'true'
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if os.environ.get('SECURE_PROXY_SSL_HEADER') else None
 
 # ============================================================================
 # DEVELOPMENT SETTINGS
@@ -310,10 +314,9 @@ if DEBUG:
     # Allow localhost variations
     ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '.railway.app', os.environ.get('RAILWAY_STATIC_URL', '')]
 
-# Temporary: Allow all origins in production for debugging CORS
-# TODO: Remove this after CORS is working properly
-if not DEBUG:
-    CORS_ALLOW_ALL_ORIGINS = True
+# Remove temporary CORS_ALLOW_ALL_ORIGINS in production
+# if not DEBUG:
+#     CORS_ALLOW_ALL_ORIGINS = True
 
 # ============================================================================
 # LOGGING CONFIGURATION (Optional - for debugging API calls)

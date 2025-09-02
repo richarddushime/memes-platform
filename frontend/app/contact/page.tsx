@@ -70,7 +70,7 @@ export default function ContactPage() {
     setIsSubmitting(true);
     
     try {
-      const response = await fetch('http://localhost:8000/api/contact/', {
+      const response = await fetch('/api/contact/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -86,7 +86,7 @@ export default function ContactPage() {
       } else {
         showError('Failed to send message', data.message || 'Something went wrong. Please try again.');
       }
-    } catch (error) {
+    } catch {
       showError('Network error', 'Unable to send message. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
@@ -111,8 +111,8 @@ export default function ContactPage() {
                   Get in Touch
                 </h2>
                 <p className="text-gray-600 mb-6">
-                  Have a question, suggestion, or just want to say hello? We'd love to hear from you!
-                  Fill out the form and we'll get back to you as soon as possible.
+                  Have a question, suggestion, or just want to say hello? We&apos;d love to hear from you!
+                  Fill out the form and we&apos;ll get back to you as soon as possible.
                 </p>
                 
                 <div className="space-y-4">

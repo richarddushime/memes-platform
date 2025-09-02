@@ -6,6 +6,7 @@ import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient } from '@/app/lib/api';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
+import ApiDebug from '@/app/ui/api-debug';
 import {
   ShieldCheckIcon,
   ClockIcon,
@@ -18,11 +19,7 @@ import {
   PhotoIcon,
   CodeBracketIcon,
   StarIcon,
-  UserIcon,
-  CogIcon,
-  CheckIcon,
-  XMarkIcon,
-  PencilIcon
+  CogIcon
 } from '@heroicons/react/24/outline';
 
 interface GitHubSubmission {
@@ -84,7 +81,6 @@ export default function AdminDashboard() {
   const [memes, setMemes] = useState<AdminMeme[]>([]);
   
   // Loading states
-  const [loading, setLoading] = useState(true);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [loadingMemes, setLoadingMemes] = useState(false);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
@@ -114,17 +110,15 @@ export default function AdminDashboard() {
   }, [isAuthenticated, isAdmin, isLoading, router]);
 
   const loadData = async () => {
-    setLoading(true);
     try {
       await Promise.all([
         loadSubmissions(),
         loadUsers(),
         loadMemes()
       ]);
-    } catch (error: any) {
-      setError(error.message || 'Failed to load data');
-    } finally {
-      setLoading(false);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load data';
+      setError(errorMessage);
     }
   };
 
@@ -133,7 +127,7 @@ export default function AdminDashboard() {
       setLoadingSubmissions(true);
       const response = await apiClient.getGitHubSubmissions();
       setSubmissions(response);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to load submissions:', error);
     } finally {
       setLoadingSubmissions(false);
@@ -145,7 +139,7 @@ export default function AdminDashboard() {
       setLoadingUsers(true);
       const response = await apiClient.getAllUsers();
       setUsers(response);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to load users:', error);
     } finally {
       setLoadingUsers(false);
@@ -157,7 +151,7 @@ export default function AdminDashboard() {
       setLoadingMemes(true);
       const response = await apiClient.getAllMemes();
       setMemes(response);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to load memes:', error);
     } finally {
       setLoadingMemes(false);
@@ -168,46 +162,65 @@ export default function AdminDashboard() {
     try {
       await apiClient.updateGitHubSubmissionStatus(submissionId, status, notes);
       await loadSubmissions();
-    } catch (error: any) {
-      setError(error.message || 'Failed to update submission status');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update submission status';
+      setError(errorMessage);
     }
   };
 
   const handleUserDelete = async (userId: string) => {
     try {
-      const response = await apiClient.deleteUser(userId);
+      await apiClient.deleteUser(userId);
       await loadUsers();
       setDeleteConfirm(null);
-    } catch (error: any) {
-      setError(error.message || 'Failed to deactivate user');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete user';
+      setError(errorMessage);
     }
   };
 
-  const handleUserStatusUpdate = async (userId: string, updates: any) => {
+  const handleUserStatusUpdate = async (userId: string, updates: { is_active?: boolean; is_verified?: boolean; is_staff?: boolean }) => {
     try {
       await apiClient.updateUserStatus(userId, updates);
       await loadUsers();
-    } catch (error: any) {
-      setError(error.message || 'Failed to update user status');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update user status';
+      setError(errorMessage);
     }
   };
+
+
+
+  const handleMemeApproval = async (memeId: string, isApproved: boolean) => {
+    try {
+      await apiClient.updateMemeStatus(memeId, { is_approved: isApproved });
+      await loadMemes();
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update meme approval';
+      setError(errorMessage);
+    }
+  };
+
+  const handleMemeFeature = async (memeId: string, isFeatured: boolean) => {
+    try {
+      await apiClient.updateMemeStatus(memeId, { is_featured: isFeatured });
+      await loadMemes();
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update meme feature';
+      setError(errorMessage);
+    }
+  };
+
+
 
   const handleMemeDelete = async (memeId: string) => {
     try {
       await apiClient.deleteMemeAdmin(memeId);
       await loadMemes();
       setDeleteConfirm(null);
-    } catch (error: any) {
-      setError(error.message || 'Failed to delete meme');
-    }
-  };
-
-  const handleMemeStatusUpdate = async (memeId: string, updates: any) => {
-    try {
-      await apiClient.updateMemeStatus(memeId, updates);
-      await loadMemes();
-    } catch (error: any) {
-      setError(error.message || 'Failed to update meme status');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete meme';
+      setError(errorMessage);
     }
   };
 
@@ -216,23 +229,24 @@ export default function AdminDashboard() {
       await apiClient.deleteGitHubSubmission(submissionId);
       await loadSubmissions();
       setDeleteConfirm(null);
-    } catch (error: any) {
-      setError(error.message || 'Failed to delete submission');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete submission';
+      setError(errorMessage);
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PENDING':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        return 'text-yellow-600 bg-yellow-100';
       case 'APPROVED':
-        return 'bg-green-100 text-green-800 border-green-200';
+        return 'text-green-600 bg-green-100';
       case 'REJECTED':
-        return 'bg-red-100 text-red-800 border-red-200';
+        return 'text-red-600 bg-red-100';
       case 'INTEGRATED':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'text-blue-600 bg-blue-100';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'text-gray-600 bg-gray-100';
     }
   };
 
@@ -314,6 +328,11 @@ export default function AdminDashboard() {
                 );
               })}
             </nav>
+          </div>
+
+          {/* API Debug Component */}
+          <div className="mb-8">
+            <ApiDebug />
           </div>
 
           {/* Quick Actions Card */}
@@ -643,7 +662,7 @@ export default function AdminDashboard() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                             <div className="flex space-x-2">
                               <button
-                                onClick={() => handleMemeStatusUpdate(meme.meme_id, { is_approved: !meme.is_approved })}
+                                onClick={() => handleMemeApproval(meme.meme_id, !meme.is_approved)}
                                 className={`text-sm px-2 py-1 rounded ${
                                   meme.is_approved 
                                     ? 'text-yellow-600 hover:text-yellow-900' 
@@ -653,7 +672,7 @@ export default function AdminDashboard() {
                                 {meme.is_approved ? 'Unapprove' : 'Approve'}
                               </button>
                               <button
-                                onClick={() => handleMemeStatusUpdate(meme.meme_id, { is_featured: !meme.is_featured })}
+                                onClick={() => handleMemeFeature(meme.meme_id, !meme.is_featured)}
                                 className={`text-sm px-2 py-1 rounded ${
                                   meme.is_featured 
                                     ? 'text-gray-600 hover:text-gray-900' 

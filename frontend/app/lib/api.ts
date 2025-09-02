@@ -1,6 +1,6 @@
 // API client configuration and utilities
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 
-  (typeof window !== 'undefined' && window.location.hostname !== 'localhost' 
+  (process.env.NODE_ENV === 'production' 
     ? 'https://laugh-it-out-memes.up.railway.app/api' 
     : 'http://localhost:8000/api');
 
@@ -23,6 +23,20 @@ export interface User {
   created_at: string;
   last_login?: string;
   is_admin: boolean;
+}
+
+export interface AdminUser {
+  user_id: string;
+  username: string;
+  email: string;
+  is_active: boolean;
+  is_staff: boolean;
+  is_superuser: boolean;
+  is_verified: boolean;
+  total_memes_created: number;
+  total_likes_received: number;
+  created_at: string;
+  last_login?: string;
 }
 
 export interface Meme {
@@ -51,6 +65,21 @@ export interface Meme {
   created_at: string;
   updated_at?: string;
   published_at?: string;
+}
+
+export interface AdminMeme {
+  meme_id: string;
+  title: string;
+  description?: string;
+  image_url?: string;
+  status: string;
+  is_approved: boolean;
+  is_featured: boolean;
+  like_count: number;
+  view_count: number;
+  created_by_username?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
 export interface Template {
@@ -133,6 +162,23 @@ export interface ApiError {
   details?: any;
 }
 
+export interface GitHubSubmission {
+  submission_id: string;
+  repository_url: string;
+  description: string;
+  contact_email?: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'INTEGRATED';
+  admin_notes?: string;
+  repository_name?: string;
+  repository_owner?: string;
+  repository_description?: string;
+  repository_stars?: number;
+  repository_language?: string;
+  submitted_at: string;
+  reviewed_at?: string;
+  reviewed_by?: string;
+}
+
 // API Client class
 class ApiClient {
   private baseUrl: string;
@@ -192,7 +238,9 @@ class ApiClient {
       url,
       method: config.method || 'GET',
       headers: config.headers,
-      body: config.body
+      body: config.body,
+      baseUrl: this.baseUrl,
+      endpoint
     });
 
     try {
@@ -201,7 +249,8 @@ class ApiClient {
       console.log('API Response:', {
         status: response.status,
         statusText: response.statusText,
-        headers: Object.fromEntries(response.headers.entries())
+        headers: Object.fromEntries(response.headers.entries()),
+        url: response.url
       });
       
       if (!response.ok) {
@@ -212,7 +261,19 @@ class ApiClient {
 
       return await response.json();
     } catch (error) {
-      console.error('API request failed:', error);
+      console.error('API request failed:', {
+        error,
+        url,
+        method: config.method || 'GET',
+        baseUrl: this.baseUrl,
+        endpoint
+      });
+      
+      // Provide more specific error messages
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        throw new Error(`Network error: Unable to connect to ${this.baseUrl}. Please check your internet connection and try again.`);
+      }
+      
       throw error;
     }
   }
@@ -855,9 +916,9 @@ class ApiClient {
   }
 
   // Admin: Get GitHub repository submissions
-  async getGitHubSubmissions(): Promise<any[]> {
+  async getGitHubSubmissions(): Promise<GitHubSubmission[]> {
     try {
-      const response = await this.request<any[]>('/github-submissions/list/', {
+      const response = await this.request<GitHubSubmission[]>('/github-submissions/list/', {
         method: 'GET',
       });
       

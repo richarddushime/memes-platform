@@ -88,8 +88,9 @@ export default function GitHubMemesPage() {
 
       setMemes(allMemes);
       setFilteredMemes(allMemes);
-    } catch (error: any) {
-      setError(error.message || 'Failed to load GitHub memes');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load GitHub memes';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -106,10 +107,6 @@ export default function GitHubMemesPage() {
 
   const handleCloseGallery = () => {
     setGalleryModalOpen(false);
-  };
-
-  const getFileExtension = (filename: string) => {
-    return filename.split('.').pop()?.toLowerCase() || '';
   };
 
   const formatFileSize = (bytes: number) => {

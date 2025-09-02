@@ -66,8 +66,9 @@ export default function CreatePage() {
     try {
       await apiClient.submitGitHubRepository(githubSubmission);
       setSubmitSuccess(true);
-    } catch (error: any) {
-      setError(error.message || 'Failed to submit repository. Please try again.');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to submit repository. Please try again.';
+      setError(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
