@@ -519,6 +519,10 @@ class ApiClient {
     return this.request<Meme[]>(`/search/memes/?q=${encodeURIComponent(query)}`);
   }
 
+  async searchUnified(query: string): Promise<any[]> {
+    return this.request<any[]>(`/search/unified/?q=${encodeURIComponent(query)}`);
+  }
+
   async searchTemplates(query: string): Promise<Template[]> {
     return this.request<Template[]>(`/search/templates/?q=${encodeURIComponent(query)}`);
   }

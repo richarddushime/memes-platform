@@ -21,10 +21,24 @@ export default function MemesPage() {
     search: '',
   });
   const [showFilters, setShowFilters] = useState(false);
+  const [searchResults, setSearchResults] = useState<MixedMeme[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
-    loadMemes(true);
-  }, [filters]);
+    if (filters.search.trim()) {
+      // If there's a search query, perform search
+      performSearch(filters.search);
+    } else {
+      // If no search query, load regular memes
+      loadMemes(true);
+    }
+  }, [filters.search]);
+
+  useEffect(() => {
+    if (!filters.search.trim()) {
+      loadMemes(true);
+    }
+  }, [filters.category, filters.tag]);
 
   const loadMemes = async (reset = false) => {
     setIsLoading(true);
@@ -58,8 +72,42 @@ export default function MemesPage() {
     }
   };
 
+  const performSearch = async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      // Search for memes using the unified backend API
+      const searchResults = await apiClient.searchUnified(query);
+      
+      // Convert search results to mixed meme format
+      const mixedSearchResults = searchResults.map((meme: any) => ({
+        id: meme.id,
+        title: meme.title,
+        image_url: meme.image_url || '',
+        source: meme.source as 'local' | 'github',
+        originalMeme: meme,
+        like_count: meme.like_count || 0,
+        is_liked_by_user: meme.is_liked_by_user || false,
+        created_at: meme.created_at,
+        created_by_username: meme.created_by_username || 'Unknown',
+        created_by_profile_image: meme.created_by_profile_image || '',
+      }));
+
+      setSearchResults(mixedSearchResults);
+    } catch (error: any) {
+      console.error('Search failed:', error);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   const handleLoadMore = () => {
-    if (!isLoading && hasMore) {
+    if (!isLoading && hasMore && !filters.search.trim()) {
       loadMemes(false);
     }
   };
@@ -74,6 +122,7 @@ export default function MemesPage() {
 
   const clearFilters = () => {
     setFilters({ category: '', tag: '', search: '' });
+    setSearchResults([]);
   };
 
   const categories = [
@@ -120,7 +169,20 @@ export default function MemesPage() {
           {/* Filters */}
           {showFilters && (
             <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {/* Search Filter */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Search
+                  </label>
+                  <input
+                    type="text"
+                    value={filters.search}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    placeholder="Search memes..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
+                  />
+                </div>
                 {/* Category Filter */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -177,13 +239,13 @@ export default function MemesPage() {
 
         {/* Memes Grid */}
         <MixedMemeGrid
-          memes={memes}
-          isLoading={isLoading}
+          memes={filters.search.trim() ? searchResults : memes}
+          isLoading={isLoading || isSearching}
           onLoadMore={handleLoadMore}
           hasMore={hasMore}
           searchable={true}
           onSearch={handleSearch}
-          emptyMessage="No memes match your criteria. Try adjusting your filters."
+          emptyMessage={filters.search.trim() ? "No search results found." : "No memes match your criteria. Try adjusting your filters."}
         />
       </main>
 

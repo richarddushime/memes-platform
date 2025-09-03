@@ -111,18 +111,9 @@ class Meme(models.Model):
                 return self.image.url
             else:
                 # In production, return absolute URL
-                from django.contrib.sites.shortcuts import get_current_site
-                try:
-                    # Try to get the current site domain
-                    current_site = get_current_site(None)
-                    domain = current_site.domain
-                    if not domain.startswith('http'):
-                        domain = f"https://{domain}"
-                    return f"{domain}{self.image.url}"
-                except:
-                    # Fallback to environment variable or default
-                    domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
-                    return f"{domain}{self.image.url}"
+                # Use the Railway public domain for media files
+                domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
+                return f"{domain}{self.image.url}"
         return self.image_url or ''
     
     def increment_views(self):

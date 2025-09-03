@@ -29,6 +29,7 @@ urlpatterns = [
     # Search endpoints
     path('search/', views.search, name='search'),
     path('search/memes/', views.search_memes, name='search_memes'),
+    path('search/unified/', views.unified_search, name='unified_search'),
     path('search/templates/', views.search_templates, name='search_templates'),
     path('search/users/', views.search_users, name='search_users'),
     
@@ -59,4 +60,7 @@ urlpatterns = [
     path('admin/memes/', views.get_all_memes, name='get_all_memes'),
     path('admin/memes/<uuid:meme_id>/delete/', views.delete_meme, name='delete_meme'),
     path('admin/memes/<uuid:meme_id>/update-status/', views.update_meme_status, name='update_meme_status'),
+    
+    # Debug endpoints
+    path('debug/memes/', views.debug_memes, name='debug_memes'),
 ]

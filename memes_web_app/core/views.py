@@ -4,7 +4,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.generics import get_object_or_404
-from django.db.models import Count, F
+from django.db.models import Count, F, Q
 from django.utils import timezone
 from datetime import timedelta
 from .models import Template, TemplateCategory, Contribution, AppSettings, GitHubRepositorySubmission
@@ -156,7 +156,6 @@ def search_templates(request):
     serializer = TemplateListSerializer(templates, many=True)
     return Response(serializer.data)
 
-# Stub implementations for other search endpoints
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def search_memes(request):
@@ -169,17 +168,119 @@ def search_memes(request):
     from memes_ops.models import Meme
     from memes_ops.serializers import MemeListSerializer
     
+    # Debug logging
+    print(f"Search query: '{query}'")
+    total_memes = Meme.objects.count()
+    approved_memes = Meme.objects.filter(is_approved=True, status='PUBLISHED').count()
+    print(f"Total memes in DB: {total_memes}")
+    print(f"Approved published memes: {approved_memes}")
+    
+    # Make search more flexible and case-insensitive
+    query_lower = query.lower()
+    
     memes = Meme.objects.filter(
         Q(title__icontains=query) |
+        Q(title__icontains=query_lower) |
         Q(description__icontains=query) |
+        Q(description__icontains=query_lower) |
+        Q(category__icontains=query) |
+        Q(category__icontains=query_lower) |
         Q(tags__contains=[query]) |
-        Q(category__icontains=query),
+        Q(tags__contains=[query_lower]) |
+        Q(created_by__username__icontains=query) |
+        Q(created_by__username__icontains=query_lower),
         is_approved=True,
         status='PUBLISHED'
-    )[:20]
+    ).distinct()[:20]
+    
+    print(f"Search results found: {memes.count()}")
     
     serializer = MemeListSerializer(memes, many=True, context={'request': request})
     return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def unified_search(request):
+    """Unified search that includes both local memes and GitHub memes"""
+    try:
+        query = request.query_params.get('q', '')
+        if not query:
+            return Response([])
+        
+        print(f"Unified search query: '{query}'")
+        
+        # Search local memes
+        from memes_ops.models import Meme
+        
+        # Build query safely
+        local_memes = Meme.objects.filter(
+            is_approved=True,
+            status='PUBLISHED'
+        ).filter(
+            Q(title__icontains=query) |
+            Q(description__icontains=query) |
+            Q(category__icontains=query) |
+            Q(created_by__username__icontains=query)
+        )[:10]
+        
+        # Search GitHub memes (this would need to be implemented based on your GitHub integration)
+        # For now, we'll return local memes and indicate that GitHub search needs to be implemented
+        github_memes = []  # Placeholder for GitHub search results
+        
+        # Combine results
+        all_results = []
+        
+        # Add local memes
+        for meme in local_memes:
+            try:
+                all_results.append({
+                    'id': str(meme.meme_id),
+                    'title': meme.title or '',
+                    'description': meme.description or '',
+                    'image_url': meme.get_image_url() if hasattr(meme, 'get_image_url') else '',
+                    'source': 'local',
+                    'created_by_username': meme.created_by.username if meme.created_by else 'Unknown',
+                    'created_at': meme.created_at.isoformat() if meme.created_at else '',
+                    'category': meme.category or '',
+                    'tags': meme.tags or [],
+                    'like_count': meme.likes or 0,
+                    'is_approved': meme.is_approved,
+                    'status': meme.status
+                })
+            except Exception as e:
+                print(f"Error processing meme {meme.meme_id}: {e}")
+                continue
+        
+        # Add GitHub memes (placeholder)
+        for meme in github_memes:
+            try:
+                all_results.append({
+                    'id': f"github-{meme.get('sha', 'unknown')}",
+                    'title': meme.get('name', 'Unknown'),
+                    'description': f"GitHub meme from {meme.get('repository_owner', 'Unknown')}/{meme.get('repository_name', 'Unknown')}",
+                    'image_url': meme.get('download_url', ''),
+                    'source': 'github',
+                    'created_by_username': meme.get('repository_owner', 'Unknown'),
+                    'created_at': meme.get('created_at', ''),
+                    'category': 'github',
+                    'tags': [],
+                    'like_count': 0,
+                    'is_approved': True,
+                    'status': 'PUBLISHED'
+                })
+            except Exception as e:
+                print(f"Error processing GitHub meme: {e}")
+                continue
+        
+        print(f"Unified search results: {len(all_results)} total (local: {len(local_memes)}, github: {len(github_memes)})")
+        
+        return Response(all_results)
+        
+    except Exception as e:
+        print(f"Error in unified_search: {e}")
+        import traceback
+        traceback.print_exc()
+        return Response({'error': str(e)}, status=500)
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
@@ -783,3 +884,34 @@ def update_meme_status(request, meme_id):
             {'error': str(e)}, 
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def debug_memes(request):
+    """Debug endpoint to see what memes exist in the database"""
+    from memes_ops.models import Meme
+    
+    total_memes = Meme.objects.count()
+    approved_memes = Meme.objects.filter(is_approved=True, status='PUBLISHED').count()
+    
+    # Get a few sample memes
+    sample_memes = Meme.objects.all()[:5]
+    meme_data = []
+    
+    for meme in sample_memes:
+        meme_data.append({
+            'id': str(meme.meme_id),
+            'title': meme.title,
+            'description': meme.description,
+            'is_approved': meme.is_approved,
+            'status': meme.status,
+            'category': meme.category,
+            'tags': meme.tags,
+            'created_by': meme.created_by.username if meme.created_by else 'Unknown'
+        })
+    
+    return Response({
+        'total_memes': total_memes,
+        'approved_published_memes': approved_memes,
+        'sample_memes': meme_data
+    })
