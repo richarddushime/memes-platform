@@ -7,14 +7,13 @@ import { apiClient } from '@/app/lib/api';
 import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
-import { FunnelIcon, CodeBracketIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, CodeBracketIcon, PlusIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 
 export default function MemesPage() {
   const [memes, setMemes] = useState<MixedMeme[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [hasMore, setHasMore] = useState(false);
-  const [page, setPage] = useState(1);
+
   const [filters, setFilters] = useState({
     category: '',
     tag: '',
@@ -22,6 +21,7 @@ export default function MemesPage() {
   });
   const [showFilters, setShowFilters] = useState(false);
   const [filteredMemes, setFilteredMemes] = useState<MixedMeme[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     // Filter memes based on search query and other filters
@@ -53,7 +53,7 @@ export default function MemesPage() {
   }, [memes, filters.search, filters.category, filters.tag]);
 
   useEffect(() => {
-    // Always load memes, filtering will be handled by the above useEffect
+    // Load memes when filters change, filtering will be handled by the above useEffect
     loadMemes(true);
   }, [filters.category, filters.tag]);
 
@@ -62,26 +62,18 @@ export default function MemesPage() {
     setError('');
 
     try {
-      const currentPage = reset ? 1 : page;
+      // Load all memes at once to get the true total count
       const response = await apiClient.getMixedMemes({
         category: filters.category || undefined,
         tag: filters.tag || undefined,
-        page: currentPage,
-        limit: 12,
+        page: 1,
+        limit: 1000, // Load all memes to get accurate total count
         includeGitHub: true,
       });
 
-      if (reset) {
-        setMemes(response.results);
-        setPage(1);
-      } else {
-        setMemes(prev => [...prev, ...response.results]);
-      }
+      setMemes(response.results);
+      setFilteredMemes(response.results);
 
-      setHasMore(!!response.next);
-      if (!reset) {
-        setPage(prev => prev + 1);
-      }
     } catch (error: any) {
       setError(error.message || 'Failed to load memes');
     } finally {
@@ -90,12 +82,6 @@ export default function MemesPage() {
   };
 
 
-
-  const handleLoadMore = () => {
-    if (!isLoading && hasMore && !filters.search.trim()) {
-      loadMemes(false);
-    }
-  };
 
   const handleSearch = (query: string) => {
     setFilters(prev => ({ ...prev, search: query }));
@@ -126,6 +112,19 @@ export default function MemesPage() {
               <p className="text-gray-600 mt-1">Discover and explore memes from our community and GitHub repository</p>
             </div>
             <div className="flex items-center space-x-3">
+              {/* Stats - Inline with buttons */}
+              <div className="flex items-center space-x-4 bg-white rounded-lg px-4 py-2 shadow-sm border border-gray-200">
+                <div className="text-center">
+                  <div className="text-lg font-bold text-indigo-600">{memes.length}</div>
+                  <div className="text-xs text-gray-500">Total</div>
+                </div>
+                <div className="w-px h-6 bg-gray-300"></div>
+                <div className="text-center">
+                  <div className="text-lg font-bold text-green-600">{filteredMemes.length}</div>
+                  <div className="text-xs text-gray-500">Showing</div>
+                </div>
+              </div>
+              
               <Link
                 href="/github-memes"
                 className="flex items-center space-x-2 bg-indigo-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition-colors"
@@ -150,23 +149,26 @@ export default function MemesPage() {
             </div>
           </div>
 
+          {/* Search Bar */}
+          <div className="max-w-md mx-auto mb-8">
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />
+              </div>
+              <input
+                type="text"
+                placeholder="Search memes by filename..."
+                value={filters.search}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+              />
+            </div>
+          </div>
+
           {/* Filters */}
           {showFilters && (
             <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {/* Search Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Search
-                  </label>
-                  <input
-                    type="text"
-                    value={filters.search}
-                    onChange={(e) => handleSearch(e.target.value)}
-                    placeholder="Search memes..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
-                  />
-                </div>
                 {/* Category Filter */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -196,7 +198,7 @@ export default function MemesPage() {
                     value={filters.tag}
                     onChange={(e) => handleFilterChange('tag', e.target.value)}
                     placeholder="Enter a tag..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
                   />
                 </div>
 
@@ -225,8 +227,8 @@ export default function MemesPage() {
         <MixedMemeGrid
           memes={filteredMemes}
           isLoading={isLoading}
-          onLoadMore={handleLoadMore}
-          hasMore={hasMore}
+          onLoadMore={undefined}
+          hasMore={false}
           searchable={false}
           emptyMessage={filters.search.trim() ? "No search results found." : "No memes match your criteria. Try adjusting your filters."}
         />
