@@ -21,18 +21,41 @@ export default function MemesPage() {
     search: '',
   });
   const [showFilters, setShowFilters] = useState(false);
-  const [searchResults, setSearchResults] = useState<MixedMeme[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [filteredMemes, setFilteredMemes] = useState<MixedMeme[]>([]);
 
   useEffect(() => {
+    // Filter memes based on search query and other filters
+    let filtered = memes;
+    
     if (filters.search.trim()) {
-      // If there's a search query, perform search
-      performSearch(filters.search);
-    } else {
-      // If no search query, load regular memes
-      loadMemes(true);
+      const searchLower = filters.search.toLowerCase();
+      filtered = memes.filter(meme => {
+        const titleMatch = meme.title.toLowerCase().includes(searchLower);
+        const descriptionMatch = meme.originalMeme?.description?.toLowerCase().includes(searchLower) || false;
+        const categoryMatch = meme.originalMeme?.category?.toLowerCase().includes(searchLower) || false;
+        const tagsMatch = meme.originalMeme?.tags?.some(tag => tag.toLowerCase().includes(searchLower)) || false;
+        
+        return titleMatch || descriptionMatch || categoryMatch || tagsMatch;
+      });
     }
-  }, [filters.search, filters.category, filters.tag]);
+    
+    if (filters.category) {
+      filtered = filtered.filter(meme => meme.originalMeme?.category === filters.category);
+    }
+    
+    if (filters.tag) {
+      filtered = filtered.filter(meme => 
+        meme.originalMeme?.tags?.some(tag => tag.toLowerCase().includes(filters.tag.toLowerCase())) || false
+      );
+    }
+    
+    setFilteredMemes(filtered);
+  }, [memes, filters.search, filters.category, filters.tag]);
+
+  useEffect(() => {
+    // Always load memes, filtering will be handled by the above useEffect
+    loadMemes(true);
+  }, [filters.category, filters.tag]);
 
   const loadMemes = async (reset = false) => {
     setIsLoading(true);
@@ -66,39 +89,7 @@ export default function MemesPage() {
     }
   };
 
-  const performSearch = async (query: string) => {
-    if (!query.trim()) {
-      setSearchResults([]);
-      return;
-    }
 
-    setIsSearching(true);
-    try {
-      // Search for memes using the unified backend API
-      const searchResults = await apiClient.searchUnified(query);
-      
-      // Convert search results to mixed meme format
-      const mixedSearchResults = searchResults.map((meme: any) => ({
-        id: meme.id,
-        title: meme.title,
-        image_url: meme.image_url || '',
-        source: meme.source as 'local' | 'github',
-        originalMeme: meme,
-        like_count: meme.like_count || 0,
-        is_liked_by_user: meme.is_liked_by_user || false,
-        created_at: meme.created_at,
-        created_by_username: meme.created_by_username || 'Unknown',
-        created_by_profile_image: meme.created_by_profile_image || '',
-      }));
-
-      setSearchResults(mixedSearchResults);
-    } catch (error: any) {
-      console.error('Search failed:', error);
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
-    }
-  };
 
   const handleLoadMore = () => {
     if (!isLoading && hasMore && !filters.search.trim()) {
@@ -116,7 +107,6 @@ export default function MemesPage() {
 
   const clearFilters = () => {
     setFilters({ category: '', tag: '', search: '' });
-    setSearchResults([]);
   };
 
   const categories = [
@@ -233,12 +223,11 @@ export default function MemesPage() {
 
         {/* Memes Grid */}
         <MixedMemeGrid
-          memes={filters.search.trim() ? searchResults : memes}
-          isLoading={isLoading || isSearching}
+          memes={filteredMemes}
+          isLoading={isLoading}
           onLoadMore={handleLoadMore}
           hasMore={hasMore}
-          searchable={true}
-          onSearch={handleSearch}
+          searchable={false}
           emptyMessage={filters.search.trim() ? "No search results found." : "No memes match your criteria. Try adjusting your filters."}
         />
       </main>
