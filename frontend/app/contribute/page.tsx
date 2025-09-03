@@ -47,8 +47,16 @@ export default function ContributePage() {
       // Submit to your API endpoint for GitHub repository submissions
       await apiClient.submitGitHubRepository(githubSubmission);
       setSubmitSuccess(true);
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to submit repository. Please try again.';
+    } catch (error: any) {
+      let errorMessage = 'Failed to submit repository. Please try again.';
+      
+      // Handle specific error cases
+      if (error.status === 409) {
+        errorMessage = error.message || 'This repository has already been submitted for review.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       setError(errorMessage);
     } finally {
       setIsSubmitting(false);

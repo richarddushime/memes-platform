@@ -239,6 +239,7 @@ class GitHubRepositorySubmission(models.Model):
         verbose_name = 'GitHub Repository Submission'
         verbose_name_plural = 'GitHub Repository Submissions'
         ordering = ['-submitted_at']
+        unique_together = [['repository_owner', 'repository_name']]
         indexes = [
             models.Index(fields=['status']),
             models.Index(fields=['submitted_at']),

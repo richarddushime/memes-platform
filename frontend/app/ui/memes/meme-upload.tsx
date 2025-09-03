@@ -35,6 +35,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
   const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
+  const [titleAvailability, setTitleAvailability] = useState<'available' | 'taken' | 'checking' | null>(null);
 
   // Load templates on component mount
   useEffect(() => {
@@ -105,6 +106,41 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    if (error) setError('');
+    
+    // Check title availability when title changes
+    if (name === 'title' && value.trim()) {
+      checkTitleAvailability(value.trim());
+    } else if (name === 'title') {
+      setTitleAvailability(null);
+    }
+  };
+
+  const checkTitleAvailability = async (title: string) => {
+    if (title.length < 3) {
+      setTitleAvailability(null);
+      return;
+    }
+    
+    setTitleAvailability('checking');
+    try {
+      // Check if title exists by searching for similar titles
+      const response = await fetch(`/api/search/unified/?q=${encodeURIComponent(title)}`);
+      const results = await response.json();
+      
+      // Check if any result has the exact same title
+      const exactMatch = results.find((meme: any) => 
+        meme.title.toLowerCase() === title.toLowerCase()
+      );
+      
+      if (exactMatch) {
+        setTitleAvailability('taken');
+      } else {
+        setTitleAvailability('available');
+      }
+    } catch (error) {
+      setTitleAvailability(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -153,7 +189,22 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
               // Meme created successfully
       onSuccess?.(newMeme.meme_id);
     } catch (error: any) {
-      setError(error.message || 'Failed to upload meme');
+      let errorMessage = 'Failed to upload meme';
+      
+      // Handle specific error cases
+      if (error.message) {
+        if (error.message.includes('already exists on the platform')) {
+          errorMessage = error.message;
+        } else if (error.message.includes('already uploaded a meme with the title')) {
+          errorMessage = error.message;
+        } else if (error.message.includes('appears to be a duplicate')) {
+          errorMessage = error.message;
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      setError(errorMessage);
     } finally {
       setIsUploading(false);
     }
@@ -182,6 +233,27 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
           {error}
         </div>
       )}
+
+      {/* Duplicate Prevention Tips */}
+      <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-md text-sm mb-6">
+        <div className="flex items-start">
+          <div className="flex-shrink-0">
+            <svg className="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+            </svg>
+          </div>
+          <div className="ml-3">
+            <h3 className="text-sm font-medium text-blue-800">Avoid Duplicates</h3>
+            <div className="mt-2 text-sm text-blue-700">
+              <ul className="list-disc list-inside space-y-1">
+                <li>Use unique titles for your memes</li>
+                <li>Upload original images, not copies of existing memes</li>
+                <li>Check that your description is unique</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* File Upload Area */}
@@ -261,16 +333,61 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
           <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
             Title *
           </label>
-          <input
-            id="title"
-            name="title"
-            type="text"
-            required
-            value={formData.title}
-            onChange={handleInputChange}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
-            placeholder="Give your meme a catchy title"
-          />
+          <div className="relative">
+            <input
+              id="title"
+              name="title"
+              type="text"
+              required
+              value={formData.title}
+              onChange={handleInputChange}
+              className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+              placeholder="Give your meme a catchy title"
+            />
+            {titleAvailability === 'checking' && (
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400 animate-spin" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              </div>
+            )}
+            {titleAvailability === 'taken' && (
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              </div>
+            )}
+            {titleAvailability === 'available' && (
+              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+              </div>
+            )}
+          </div>
+          {/* Title availability indicator */}
+          {titleAvailability === 'checking' && (
+            <p className="mt-1 text-sm text-gray-500">
+              Checking title availability...
+            </p>
+          )}
+          {titleAvailability === 'taken' && (
+            <p className="mt-1 text-sm text-red-600">
+              This title is already taken. Please choose a different one.
+            </p>
+          )}
+          {titleAvailability === 'available' && (
+            <p className="mt-1 text-sm text-green-600">
+              ✓ This title is available!
+            </p>
+          )}
+          {!titleAvailability && formData.title && (
+            <p className="mt-1 text-sm text-gray-500">
+              Choose a unique title that hasn't been used before.
+            </p>
+          )}
         </div>
 
         {/* Description */}

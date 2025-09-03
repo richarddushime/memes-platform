@@ -59,6 +59,63 @@ class MemeCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "Either image file or image_url is required."
             )
+        
+        # Check for duplicate memes
+        user = self.context['request'].user
+        title = attrs.get('title', '').strip()
+        description = attrs.get('description', '').strip()
+        
+        # Check for title duplicates first (most important)
+        if title:
+            # Check for exact title match by the same user
+            user_title_duplicate = Meme.objects.filter(
+                created_by=user,
+                title__iexact=title
+            ).first()
+            
+            if user_title_duplicate:
+                raise serializers.ValidationError(
+                    f"You have already uploaded a meme with the title '{title}'. "
+                    "Please use a different title."
+                )
+            
+            # Check for exact title match by any user (global duplicate)
+            global_title_duplicate = Meme.objects.filter(
+                title__iexact=title
+            ).exclude(created_by=user).first()
+            
+            if global_title_duplicate:
+                raise serializers.ValidationError(
+                    f"A meme with the title '{title}' already exists on the platform by {global_title_duplicate.created_by.username}. "
+                    "Please use a different title."
+                )
+            
+            # Check for similar titles (fuzzy matching)
+            similar_titles = Meme.objects.filter(
+                title__icontains=title
+            ).exclude(created_by=user)[:3]
+            
+            if similar_titles.exists():
+                similar_list = [f"'{t.title}' by {t.created_by.username}" for t in similar_titles]
+                raise serializers.ValidationError(
+                    f"The title '{title}' is similar to existing memes: {', '.join(similar_list)}. "
+                    "Please use a more unique title."
+                )
+        
+        # Check for description duplicates if both title and description provided
+        if title and description:
+            exact_duplicate = Meme.objects.filter(
+                created_by=user,
+                title__iexact=title,
+                description__iexact=description
+            ).first()
+            
+            if exact_duplicate:
+                raise serializers.ValidationError(
+                    f"You have already uploaded a meme with the title '{title}' and description '{description}'. "
+                    "Please use a different title or description."
+                )
+        
         return attrs
     
     def create(self, validated_data):
@@ -74,7 +131,24 @@ class MemeCreateSerializer(serializers.ModelSerializer):
             except Template.DoesNotExist:
                 pass
         
-        return super().create(validated_data)
+        # Create the meme first
+        meme = super().create(validated_data)
+        
+        # Check for image hash duplicates after creation
+        if meme.image_hash:
+            duplicate_meme = Meme.objects.filter(
+                image_hash=meme.image_hash
+            ).exclude(meme_id=meme.meme_id).first()
+            
+            if duplicate_meme:
+                # Delete the duplicate and raise error
+                meme.delete()
+                raise serializers.ValidationError(
+                    f"This image appears to be a duplicate of '{duplicate_meme.title}' by {duplicate_meme.created_by.username}. "
+                    "Please upload a different image."
+                )
+        
+        return meme
 
 
 class MemeListSerializer(serializers.ModelSerializer):

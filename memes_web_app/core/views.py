@@ -221,7 +221,11 @@ def unified_search(request):
             Q(description__icontains=query) |
             Q(category__icontains=query) |
             Q(created_by__username__icontains=query)
-        )[:10]
+        ).distinct()[:10]
+        
+        print(f"Found {local_memes.count()} local memes for query '{query}'")
+        for meme in local_memes:
+            print(f"  - {meme.meme_id}: {meme.title} (approved: {meme.is_approved}, status: {meme.status})")
         
         # Search GitHub memes (this would need to be implemented based on your GitHub integration)
         # For now, we'll return local memes and indicate that GitHub search needs to be implemented
@@ -418,6 +422,19 @@ def submit_github_repository(request):
         # Extract username and repo name (always the first two parts)
         username = url_parts[0]
         repo_name = url_parts[1]
+        
+        # Check if this repository has already been submitted
+        existing_submission = GitHubRepositorySubmission.objects.filter(
+            repository_owner=username,
+            repository_name=repo_name
+        ).first()
+        
+        if existing_submission:
+            return Response({
+                'message': f'This repository ({username}/{repo_name}) has already been submitted for review.',
+                'success': False,
+                'existing_submission_id': str(existing_submission.submission_id)
+            }, status=status.HTTP_409_CONFLICT)
         
         # Extract path if it's a subdirectory URL
         repository_path = ''

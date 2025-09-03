@@ -885,8 +885,18 @@ class ApiClient {
       });
       
       return response;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to submit GitHub repository:', error);
+      
+      // Extract status and message from error response
+      if (error.response) {
+        const errorData = {
+          status: error.response.status,
+          message: error.response.data?.message || error.message || 'Failed to submit repository'
+        };
+        throw errorData;
+      }
+      
       throw error;
     }
   }

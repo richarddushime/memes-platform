@@ -29,6 +29,7 @@ class Meme(models.Model):
     image = models.ImageField(upload_to='memes/')
     image_url = models.URLField(blank=True, null=True, help_text="External image URL if not uploaded")
     thumbnail = models.ImageField(upload_to='memes/thumbnails/', blank=True, null=True)
+    image_hash = models.CharField(max_length=64, blank=True, null=True, help_text="SHA256 hash of image content for duplicate detection")
     
     # Text overlays stored as JSON
     text_overlays = models.JSONField(
@@ -85,6 +86,7 @@ class Meme(models.Model):
         verbose_name = 'Meme'
         verbose_name_plural = 'Memes'
         ordering = ['-created_at']
+        unique_together = [['created_by', 'title']]
         indexes = [
             models.Index(fields=['status', 'is_approved']),
             models.Index(fields=['created_by', 'status']),
@@ -92,6 +94,9 @@ class Meme(models.Model):
             models.Index(fields=['category']),
             models.Index(fields=['-likes', '-views']),
             models.Index(fields=['-created_at']),
+            models.Index(fields=['image_hash']),
+            models.Index(fields=['title']),
+            models.Index(fields=['created_by', 'title']),
         ]
     
     def __str__(self):
@@ -100,6 +105,19 @@ class Meme(models.Model):
     def save(self, *args, **kwargs):
         if self.status == 'PUBLISHED' and not self.published_at:
             self.published_at = timezone.now()
+        
+        # Calculate image hash for duplicate detection
+        if self.image and not self.image_hash:
+            try:
+                import hashlib
+                # Read image file and calculate SHA256 hash
+                with self.image.open('rb') as f:
+                    image_content = f.read()
+                    self.image_hash = hashlib.sha256(image_content).hexdigest()
+            except Exception as e:
+                # If hash calculation fails, continue without it
+                print(f"Failed to calculate image hash: {e}")
+        
         super().save(*args, **kwargs)
     
     def get_image_url(self):
@@ -145,6 +163,58 @@ class Meme(models.Model):
         """Calculate daily growth rate (simplified)"""
         days_since_creation = (timezone.now() - self.created_at).days or 1
         return (self.views + self.likes * 5 + self.shares * 10) / days_since_creation
+
+    @classmethod
+    def find_duplicates(cls, title=None, description=None, image_hash=None, user=None):
+        """
+        Find potential duplicate memes based on various criteria
+        
+        Args:
+            title: Meme title to check
+            description: Meme description to check
+            image_hash: Image hash to check
+            user: User who is uploading (to exclude their own memes)
+        
+        Returns:
+            QuerySet of potential duplicate memes
+        """
+        queryset = cls.objects.all()
+        
+        if user:
+            queryset = queryset.exclude(created_by=user)
+        
+        duplicates = []
+        
+        # Check for title duplicates
+        if title:
+            title_duplicates = queryset.filter(title__iexact=title.strip())
+            if title_duplicates.exists():
+                duplicates.extend(title_duplicates)
+        
+        # Check for description duplicates (if both title and description provided)
+        if title and description:
+            desc_duplicates = queryset.filter(
+                title__iexact=title.strip(),
+                description__iexact=description.strip()
+            )
+            if desc_duplicates.exists():
+                duplicates.extend(desc_duplicates)
+        
+        # Check for image hash duplicates
+        if image_hash:
+            hash_duplicates = queryset.filter(image_hash=image_hash)
+            if hash_duplicates.exists():
+                duplicates.extend(hash_duplicates)
+        
+        # Remove duplicates and return unique results
+        seen_ids = set()
+        unique_duplicates = []
+        for meme in duplicates:
+            if meme.meme_id not in seen_ids:
+                seen_ids.add(meme.meme_id)
+                unique_duplicates.append(meme)
+        
+        return unique_duplicates
 
 
 class MemeLike(models.Model):

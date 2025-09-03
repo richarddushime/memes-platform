@@ -32,13 +32,7 @@ export default function MemesPage() {
       // If no search query, load regular memes
       loadMemes(true);
     }
-  }, [filters.search]);
-
-  useEffect(() => {
-    if (!filters.search.trim()) {
-      loadMemes(true);
-    }
-  }, [filters.category, filters.tag]);
+  }, [filters.search, filters.category, filters.tag]);
 
   const loadMemes = async (reset = false) => {
     setIsLoading(true);
