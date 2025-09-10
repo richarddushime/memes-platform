@@ -49,7 +49,9 @@ export default function MemesPage() {
       );
     }
     
-    setFilteredMemes(filtered);
+    // Sort filtered results by like count in descending order (most liked first)
+    const sortedFiltered = filtered.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
+    setFilteredMemes(sortedFiltered);
   }, [memes, filters.search, filters.category, filters.tag]);
 
   useEffect(() => {
@@ -71,8 +73,10 @@ export default function MemesPage() {
         includeGitHub: true,
       });
 
-      setMemes(response.results);
-      setFilteredMemes(response.results);
+      // Sort memes by like count in descending order (most liked first)
+      const sortedMemes = response.results.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
+      setMemes(sortedMemes);
+      setFilteredMemes(sortedMemes);
 
     } catch (error: any) {
       setError(error.message || 'Failed to load memes');
@@ -103,81 +107,132 @@ export default function MemesPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className="flex-1 container mx-auto px-2 sm:px-4 py-4 sm:py-8">
         {/* Page Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Browse Memes</h1>
-              <p className="text-gray-600 mt-1">Discover and explore memes from our community and GitHub repository</p>
+        <div className="mb-6 sm:mb-8">
+          {/* Mobile Layout */}
+          <div className="block sm:hidden">
+            <div className="text-center mb-4">
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">Browse Memes</h1>
+              <p className="text-sm text-gray-600">Discover and explore memes from our community and have fun</p>
             </div>
-            <div className="flex items-center space-x-3">
-              {/* Stats - Inline with buttons */}
-              <div className="flex items-center space-x-4 bg-white rounded-lg px-4 py-2 shadow-sm border border-gray-200">
+            
+            {/* Stats - Mobile */}
+            <div className="flex justify-center mb-4">
+              <div className="flex items-center space-x-3 bg-white rounded-lg px-3 py-2 shadow-sm border border-gray-200">
                 <div className="text-center">
                   <div className="text-lg font-bold text-indigo-600">{memes.length}</div>
                   <div className="text-xs text-gray-500">Total</div>
                 </div>
-                <div className="w-px h-6 bg-gray-300"></div>
+                <div className="w-px h-5 bg-gray-300"></div>
                 <div className="text-center">
                   <div className="text-lg font-bold text-green-600">{filteredMemes.length}</div>
                   <div className="text-xs text-gray-500">Showing</div>
                 </div>
               </div>
-              
+            </div>
+            
+            {/* Action Buttons - Mobile */}
+            <div className="flex flex-wrap justify-center gap-2 mb-4">
               <Link
                 href="/github-memes"
-                className="flex items-center space-x-2 bg-indigo-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition-colors"
+                className="flex items-center space-x-1 bg-indigo-600 text-white rounded-md px-3 py-2 text-xs font-medium hover:bg-indigo-700 transition-colors"
               >
-                <CodeBracketIcon className="w-4 h-4" />
-                <span>GitHub Memes</span>
+                <CodeBracketIcon className="w-3 h-3" />
+                <span>GitHub</span>
               </Link>
               <Link
                 href="/contribute"
-                className="flex items-center space-x-2 bg-green-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-green-700 transition-colors"
+                className="flex items-center space-x-1 bg-green-600 text-white rounded-md px-3 py-2 text-xs font-medium hover:bg-green-700 transition-colors"
               >
-                <PlusIcon className="w-4 h-4" />
+                <PlusIcon className="w-3 h-3" />
                 <span>Contribute</span>
               </Link>
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center space-x-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="flex items-center space-x-1 bg-white border border-gray-300 rounded-md px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
               >
-                <FunnelIcon className="w-4 h-4" />
+                <FunnelIcon className="w-3 h-3" />
                 <span>Filters</span>
               </button>
             </div>
           </div>
 
+          {/* Desktop Layout */}
+          <div className="hidden sm:block">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">Browse Memes</h1>
+                <p className="text-gray-600 mt-1">Discover and explore memes from our community and have fun</p>
+              </div>
+              <div className="flex items-center space-x-3">
+                {/* Stats - Desktop */}
+                <div className="flex items-center space-x-4 bg-white rounded-lg px-4 py-2 shadow-sm border border-gray-200">
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-indigo-600">{memes.length}</div>
+                    <div className="text-xs text-gray-500">Total</div>
+                  </div>
+                  <div className="w-px h-6 bg-gray-300"></div>
+                  <div className="text-center">
+                    <div className="text-lg font-bold text-green-600">{filteredMemes.length}</div>
+                    <div className="text-xs text-gray-500">Showing</div>
+                  </div>
+                </div>
+                
+                <Link
+                  href="/github-memes"
+                  className="flex items-center space-x-2 bg-indigo-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-indigo-700 transition-colors"
+                >
+                  <CodeBracketIcon className="w-4 h-4" />
+                  <span>GitHub Memes</span>
+                </Link>
+                <Link
+                  href="/contribute"
+                  className="flex items-center space-x-2 bg-green-600 text-white rounded-md px-4 py-2 text-sm font-medium hover:bg-green-700 transition-colors"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                  <span>Contribute</span>
+                </Link>
+                <button
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="flex items-center space-x-2 bg-white border border-gray-300 rounded-md px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <FunnelIcon className="w-4 h-4" />
+                  <span>Filters</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Search Bar */}
-          <div className="max-w-md mx-auto mb-8">
+          <div className="max-w-sm sm:max-w-md mx-auto mb-4 sm:mb-6 md:mb-8 px-2 sm:px-4">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <MagnifyingGlassIcon className="h-5 w-5 text-gray-400" />
+                <MagnifyingGlassIcon className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
               </div>
               <input
                 type="text"
-                placeholder="Search memes by filename..."
+                placeholder="Search memes..."
                 value={filters.search}
                 onChange={(e) => handleSearch(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+                className="block w-full pl-9 sm:pl-10 pr-3 py-2.5 sm:py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 text-sm sm:text-base"
               />
             </div>
           </div>
 
           {/* Filters */}
           {showFilters && (
-            <div className="bg-white rounded-lg border border-gray-200 p-4 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-white rounded-lg border border-gray-200 p-3 sm:p-4 space-y-3 sm:space-y-4 mx-2 sm:mx-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {/* Category Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
                     Category
                   </label>
                   <select
                     value={filters.category}
                     onChange={(e) => handleFilterChange('category', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+                    className="w-full px-2 sm:px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 text-sm"
                   >
                     <option value="">All Categories</option>
                     {categories.map((category) => (
@@ -190,7 +245,7 @@ export default function MemesPage() {
 
                 {/* Tag Filter */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
                     Tag
                   </label>
                   <input
@@ -198,15 +253,15 @@ export default function MemesPage() {
                     value={filters.tag}
                     onChange={(e) => handleFilterChange('tag', e.target.value)}
                     placeholder="Enter a tag..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+                    className="w-full px-2 sm:px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 text-sm"
                   />
                 </div>
 
                 {/* Clear Filters */}
-                <div className="flex items-end">
+                <div className="flex items-end sm:col-span-2 lg:col-span-1">
                   <button
                     onClick={clearFilters}
-                    className="w-full bg-gray-100 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-200 transition-colors"
+                    className="w-full bg-gray-100 text-gray-700 px-3 sm:px-4 py-2 rounded-md hover:bg-gray-200 transition-colors text-sm"
                   >
                     Clear Filters
                   </button>
@@ -218,7 +273,7 @@ export default function MemesPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md mb-6">
+          <div className="bg-red-50 border border-red-200 text-red-600 px-3 sm:px-4 py-2 sm:py-3 rounded-md mb-4 sm:mb-6 mx-2 sm:mx-0 text-sm sm:text-base">
             {error}
           </div>
         )}

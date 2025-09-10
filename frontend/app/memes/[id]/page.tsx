@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { Meme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
 import { useAuth } from '@/app/lib/auth-provider';
@@ -73,7 +74,7 @@ export default function MemeDetailPage() {
   };
 
   const handleLike = async () => {
-    if (!isAuthenticated || isLiking || !meme) return;
+    if (isLiking || !meme) return;
 
     setIsLiking(true);
     try {
@@ -85,6 +86,17 @@ export default function MemeDetailPage() {
         await apiClient.likeMeme(meme.meme_id);
         setLikeCount(prev => prev + 1);
         setIsLiked(true);
+      }
+      
+      // Refresh meme data to ensure persistence
+      try {
+        const updatedMeme = await apiClient.getMeme(meme.meme_id);
+        setMeme(updatedMeme);
+        setIsLiked(updatedMeme.is_liked_by_user);
+        setLikeCount(updatedMeme.like_count || 0);
+      } catch (refreshError) {
+        console.warn('Failed to refresh meme data after like:', refreshError);
+        // Don't throw here as the like action was successful
       }
     } catch (error) {
       console.error('Failed to toggle like:', error);
@@ -123,9 +135,41 @@ export default function MemeDetailPage() {
       <div className="min-h-screen bg-gray-50 flex flex-col">
         <Navbar />
         <main className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Meme Not Found</h1>
-            <p className="text-gray-600">{error || 'The requested meme could not be found.'}</p>
+          <div className="text-center max-w-md mx-auto px-4">
+            <div className="mb-6">
+              <div className="w-16 h-16 mx-auto mb-4 bg-gray-200 rounded-full flex items-center justify-center">
+                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 12h6m-6-4h6m2 5.291A7.962 7.962 0 0112 15c-2.34 0-4.29-1.009-5.824-2.709M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h1 className="text-2xl font-bold text-gray-900 mb-2">Oops! Meme Not Found</h1>
+              <p className="text-gray-600">
+                {error ? 
+                  (error.includes('Network error') ? 
+                    'Unable to load the meme. Please check your internet connection and try again.' :
+                    error.includes('HTTP error') ?
+                    'The meme you\'re looking for might have been removed or doesn\'t exist.' :
+                    error) :
+                  'The meme you\'re looking for might have been removed, made private, or doesn\'t exist yet.'
+                }
+              </p>
+            </div>
+            <div className="space-y-3">
+              <Link 
+                href="/memes" 
+                className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
+              >
+                Browse All Memes
+              </Link>
+              <div>
+                <Link 
+                  href="/memes/trending" 
+                  className="text-indigo-600 hover:text-indigo-700 text-sm"
+                >
+                  Or check out trending memes →
+                </Link>
+              </div>
+            </div>
           </div>
         </main>
         <Footer />
@@ -142,11 +186,22 @@ export default function MemeDetailPage() {
           <div className="bg-white rounded-lg shadow-md overflow-hidden">
             {/* Meme Image */}
             <div className="relative">
-              <img
-                src={meme.image_url}
-                alt={meme.title}
-                className="w-full h-auto max-h-96 object-contain bg-gray-100"
-              />
+              {meme.image_url && meme.image_url.trim() !== '' ? (
+                <img
+                  src={meme.image_url}
+                  alt={meme.title}
+                  className="w-full h-auto max-h-96 object-contain bg-gray-100"
+                />
+              ) : (
+                <div className="w-full h-96 bg-gray-200 flex items-center justify-center">
+                  <div className="text-center">
+                    <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <p className="text-gray-500">No image available</p>
+                  </div>
+                </div>
+              )}
               
               {/* Badges */}
               <div className="absolute top-4 left-4 flex flex-col space-y-2">
@@ -213,12 +268,12 @@ export default function MemeDetailPage() {
                     {/* Like Button */}
                     <button
                       onClick={handleLike}
-                      disabled={!isAuthenticated || isLiking}
+                      disabled={isLiking}
                       className={`flex items-center space-x-2 px-4 py-2 rounded-md font-medium transition-colors ${
                         isLiked 
                           ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100' 
                           : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-gray-100'
-                      } ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      } ${isLiking ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {isLiked ? (
                         <HeartSolidIcon className="w-5 h-5" />

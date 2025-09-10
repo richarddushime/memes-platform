@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Meme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
 import { useAuth } from '@/app/lib/auth-provider';
-import MemeGrid from '@/app/ui/memes/meme-grid';
+import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
@@ -15,7 +15,7 @@ import Link from 'next/link';
 export default function LikedMemesPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
-  const [likedMemes, setLikedMemes] = useState<Meme[]>([]);
+  const [likedMemes, setLikedMemes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -32,7 +32,7 @@ export default function LikedMemesPage() {
     setError('');
 
     try {
-      const memes = await apiClient.getLikedMemes();
+      const memes = await apiClient.getLikedMemesWithGitHub();
       setLikedMemes(memes);
     } catch (error: any) {
       setError(error.message || 'Failed to load liked memes');
@@ -43,7 +43,7 @@ export default function LikedMemesPage() {
 
   const handleMemeUnlike = (memeId: string) => {
     // Remove the meme from the liked list
-    setLikedMemes(prev => prev.filter(meme => meme.meme_id !== memeId));
+    setLikedMemes(prev => prev.filter(meme => meme.id !== memeId));
   };
 
   if (authLoading) {
@@ -112,7 +112,7 @@ export default function LikedMemesPage() {
             </Link>
           </div>
         ) : (
-          <MemeGrid
+          <MixedMemeGrid
             memes={likedMemes}
             isLoading={isLoading}
             emptyMessage="You haven't liked any memes yet."

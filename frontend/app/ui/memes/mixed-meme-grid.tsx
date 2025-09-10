@@ -89,7 +89,7 @@ export default function MixedMemeGrid({
 
       {/* Memes Grid */}
       {memes.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
           {memes.map((meme, index) => (
             <MixedMemeCard
               key={`${meme.source}-${meme.id || index}-${index}`}
@@ -137,13 +137,6 @@ export default function MixedMemeGrid({
         isOpen={galleryModalOpen}
         onClose={handleCloseGallery}
       />
-      
-              {/* Meme info */}
-      {galleryModalOpen && (
-        <div className="fixed top-4 right-4 bg-red-500 text-white p-2 rounded z-[10000]">
-          Modal is open! Index: {selectedMemeIndex}
-        </div>
-      )}
     </div>
   );
 }

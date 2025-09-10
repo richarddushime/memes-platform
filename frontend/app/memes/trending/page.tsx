@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { MixedMeme } from '@/app/lib/api';
+import { Meme, MixedMeme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
 import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
@@ -9,8 +9,8 @@ import Footer from '@/app/ui/footer';
 import { FireIcon } from '@heroicons/react/24/outline';
 
 export default function TrendingPage() {
-  const [trendingMemes, setTrendingMemes] = useState<MixedMeme[]>([]);
-  const [popularMemes, setPopularMemes] = useState<MixedMeme[]>([]);
+  const [trendingMemes, setTrendingMemes] = useState<any[]>([]);
+  const [popularMemes, setPopularMemes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'trending' | 'popular'>('trending');
@@ -38,50 +38,30 @@ export default function TrendingPage() {
       const currentTrendingPage = reset ? 1 : trendingPage;
       const currentPopularPage = reset ? 1 : popularPage;
 
-      // Get mixed memes for trending and popular
-      const [trendingResponse, popularResponse] = await Promise.all([
-        apiClient.getMixedMemes({ 
-          includeGitHub: true, 
-          limit: 12,
-          page: currentTrendingPage 
-        }),
-        apiClient.getMixedMemes({ 
-          includeGitHub: true, 
-          limit: 12,
-          page: currentPopularPage 
-        }),
+      // Get trending and popular memes including GitHub memes
+      const [trendingMemesData, popularMemesData] = await Promise.all([
+        apiClient.getTrendingMemesWithGitHub(),
+        apiClient.getPopularMemesWithGitHub(),
       ]);
 
+
       if (reset) {
-        // For trending, we'll use the mixed memes as they come (shuffled)
-        setTrendingMemes(trendingResponse.results);
-        setTrendingHasMore(!!trendingResponse.next);
+        // Set trending memes (from dedicated trending endpoint)
+        setTrendingMemes(trendingMemesData);
+        setTrendingHasMore(false); // Trending endpoint returns fixed set
         
-        // For popular, we'll use a different shuffle of the same data
-        setPopularMemes(popularResponse.results);
-        setPopularHasMore(!!popularResponse.next);
-             } else {
-         // Append new memes for load more
-         if (activeTab === 'trending') {
-           setTrendingMemes(prev => {
-             // Remove duplicates when appending
-             const existingIds = new Set(prev.map(meme => meme.id));
-             const newMemes = trendingResponse.results.filter(meme => !existingIds.has(meme.id));
-             return [...prev, ...newMemes];
-           });
-           setTrendingHasMore(!!trendingResponse.next);
-           setTrendingPage(prev => prev + 1);
-         } else {
-           setPopularMemes(prev => {
-             // Remove duplicates when appending
-             const existingIds = new Set(prev.map(meme => meme.id));
-             const newMemes = popularResponse.results.filter(meme => !existingIds.has(meme.id));
-             return [...prev, ...newMemes];
-           });
-           setPopularHasMore(!!popularResponse.next);
-           setPopularPage(prev => prev + 1);
-         }
-       }
+        // Set popular memes (from dedicated popular endpoint)
+        setPopularMemes(popularMemesData);
+        setPopularHasMore(false); // Popular endpoint returns fixed set
+      } else {
+        // For load more functionality, we'll reload the data
+        // Since trending/popular endpoints return fixed sets, we'll just reload
+        if (activeTab === 'trending') {
+          setTrendingMemes(trendingMemesData);
+        } else {
+          setPopularMemes(popularMemesData);
+        }
+      }
     } catch (error: any) {
       setError(error.message || 'Failed to load trending memes');
     } finally {

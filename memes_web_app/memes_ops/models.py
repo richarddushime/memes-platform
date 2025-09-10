@@ -238,6 +238,50 @@ class MemeLike(models.Model):
     def __str__(self):
         return f"{self.user.username} likes {self.meme.title}"
 
+class AnonymousMemeLike(models.Model):
+    """
+    Track anonymous likes on memes (no authentication required)
+    """
+    meme = models.ForeignKey(Meme, on_delete=models.CASCADE, related_name='anonymous_likes')
+    anonymous_id = models.CharField(max_length=100, help_text="Anonymous identifier based on IP and user agent")
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'anonymous_meme_likes'
+        unique_together = ['meme', 'anonymous_id']
+        verbose_name = 'Anonymous Meme Like'
+        verbose_name_plural = 'Anonymous Meme Likes'
+        indexes = [
+            models.Index(fields=['meme', 'anonymous_id']),
+        ]
+    
+    def __str__(self):
+        return f"Anonymous user {self.anonymous_id} likes {self.meme.title}"
+
+class GitHubMemeLike(models.Model):
+    """
+    Track likes for GitHub memes (no local meme database entry)
+    """
+    github_meme_id = models.CharField(max_length=100, help_text="GitHub meme identifier (e.g., github-sha123)")
+    github_meme_title = models.CharField(max_length=200, help_text="GitHub meme title")
+    github_meme_url = models.URLField(help_text="GitHub meme URL")
+    repository_owner = models.CharField(max_length=100, blank=True, help_text="GitHub repository owner username")
+    anonymous_id = models.CharField(max_length=100, help_text="Anonymous identifier based on IP and user agent")
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'github_meme_likes'
+        unique_together = ['github_meme_id', 'anonymous_id']
+        verbose_name = 'GitHub Meme Like'
+        verbose_name_plural = 'GitHub Meme Likes'
+        indexes = [
+            models.Index(fields=['github_meme_id', 'anonymous_id']),
+            models.Index(fields=['-created_at']),
+        ]
+    
+    def __str__(self):
+        return f"Anonymous user {self.anonymous_id} likes GitHub meme {self.github_meme_title}"
+
 
 class MemeShare(models.Model):
     """

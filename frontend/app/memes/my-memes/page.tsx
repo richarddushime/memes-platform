@@ -109,7 +109,7 @@ export default function MyMemesPage() {
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-purple-600">
-                    {memes.reduce((sum, meme) => sum + (meme.view_count || 0), 0)}
+                    {user.total_views_received || 0}
                   </div>
                   <div className="text-sm text-gray-500">Total Views</div>
                 </div>

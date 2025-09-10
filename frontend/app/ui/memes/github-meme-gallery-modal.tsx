@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { ExtendedGitHubMeme } from '@/app/github-memes/page';
-import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
+import { apiClient } from '@/app/lib/api';
+import { useToastHelpers } from '@/app/ui/common/toast';
 
 interface GitHubMemeGalleryModalProps {
   memes: ExtendedGitHubMeme[];
@@ -22,8 +24,36 @@ export default function GitHubMemeGalleryModal({
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const { success, error, warning } = useToastHelpers();
+
+  // Touch/swipe functionality
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
   const currentMeme = memes[currentIndex];
+
+  // Fetch like status when modal opens or current meme changes
+  useEffect(() => {
+    if (isOpen && currentMeme) {
+      fetchLikeStatus();
+    }
+  }, [isOpen, currentIndex, currentMeme]);
+
+  const fetchLikeStatus = async () => {
+    if (!currentMeme) return;
+    
+    try {
+      const memeId = currentMeme.sha.startsWith('github-') ? currentMeme.sha : `github-${currentMeme.sha}`;
+      const likeData = await apiClient.getGitHubMemeLikeStatus(memeId);
+      setLikeCount(likeData.like_count || 0);
+      setIsLiked(likeData.is_liked_by_user || false);
+    } catch (err) {
+      console.warn('Failed to fetch like status:', err);
+      // Fallback to initial values
+      setLikeCount(currentMeme.like_count || 0);
+      setIsLiked(currentMeme.is_liked_by_user || false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -39,17 +69,51 @@ export default function GitHubMemeGalleryModal({
     setCurrentIndex((prev) => (prev < memes.length - 1 ? prev + 1 : 0));
   };
 
+  // Touch/swipe handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (isLeftSwipe && memes.length > 1) {
+      handleNext();
+    }
+    if (isRightSwipe && memes.length > 1) {
+      handlePrevious();
+    }
+  };
+
   const handleLike = async () => {
     if (isLoading || !currentMeme) return;
     
     setIsLoading(true);
     try {
-      // For GitHub memes, we could store likes in localStorage or a separate service
-      // For now, we'll just toggle the local state
-      setIsLiked(!isLiked);
-      setLikeCount(prev => isLiked ? Math.max(0, prev - 1) : prev + 1);
-    } catch (error) {
-      console.error('Failed to like/unlike meme:', error);
+      const memeId = currentMeme.sha.startsWith('github-') ? currentMeme.sha : `github-${currentMeme.sha}`;
+      
+      if (isLiked) {
+        await apiClient.unlikeMixedMeme(memeId, 'github');
+        success('💔 Unliked', 'Removed your like from this meme.');
+      } else {
+        await apiClient.likeMixedMeme(memeId, 'github', currentMeme);
+        success('❤️ Liked!', 'Added your like to this meme!');
+      }
+      
+      // Refresh like status after operation
+      await fetchLikeStatus();
+    } catch (err: any) {
+      console.error('Failed to like/unlike meme:', err);
+      error('Like Failed', err.message || 'Failed to like/unlike meme. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -65,12 +129,39 @@ export default function GitHubMemeGalleryModal({
           text: `Check out this meme: ${currentMeme.name}`,
           url: currentMeme.html_url,
         });
+        success('📤 Shared!', 'Meme shared successfully!');
       } else {
         await navigator.clipboard.writeText(currentMeme.html_url);
-        // You could add a toast notification here
+        success('📋 Copied!', 'Meme link copied to clipboard!');
       }
-    } catch (error) {
-      console.error('Failed to share meme:', error);
+    } catch (err: any) {
+      console.error('Failed to share meme:', err);
+      error('Share Failed', err.message || 'Failed to share meme. Please try again.');
+    }
+  };
+
+  const handleBoost = async () => {
+    if (isLoading || !currentMeme) return;
+    
+    setIsLoading(true);
+    try {
+      const memeId = currentMeme.sha.startsWith('github-') ? currentMeme.sha : `github-${currentMeme.sha}`;
+      await apiClient.boostMixedMeme(memeId, 'github', currentMeme);
+      success('🚀 Boosted!', 'Added 10 likes to this meme!');
+      
+      // Refresh like status after operation
+      await fetchLikeStatus();
+    } catch (err: any) {
+      console.error('Failed to boost meme:', err);
+      
+      // Check if it's already liked/boosted
+      if (err.message?.includes('already liked or boosted')) {
+        warning('Already Boosted!', 'You have already liked or boosted this meme.');
+      } else {
+        error('Boost Failed', err.message || 'Failed to boost meme. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -88,8 +179,10 @@ export default function GitHubMemeGalleryModal({
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-    } catch (error) {
-      console.error('Failed to download meme:', error);
+      success('📥 Downloaded!', 'Meme downloaded successfully!');
+    } catch (err: any) {
+      console.error('Failed to download meme:', err);
+      error('Download Failed', err.message || 'Failed to download meme. Please try again.');
     }
   };
 
@@ -127,16 +220,17 @@ export default function GitHubMemeGalleryModal({
       </button>
 
       {/* Navigation Buttons */}
+      {/* Desktop Navigation - Side buttons */}
       <button
         onClick={handlePrevious}
-        className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
+        className="hidden md:block absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
       >
         <ChevronLeftIcon className="w-12 h-12" />
       </button>
 
       <button
         onClick={handleNext}
-        className="absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
+        className="hidden md:block absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
       >
         <ChevronRightIcon className="w-12 h-12" />
       </button>
@@ -144,26 +238,39 @@ export default function GitHubMemeGalleryModal({
       {/* Main Content */}
       <div className="relative max-w-4xl max-h-full mx-4">
         {/* Image */}
-        <div className="relative">
-          <img
-            src={currentMeme.download_url}
-            alt={currentMeme.name}
-            className="max-w-full max-h-[80vh] object-contain rounded-lg"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              const parent = target.parentElement;
-              if (parent) {
-                parent.innerHTML = `
-                  <div class="w-full h-64 flex items-center justify-center bg-gray-800 rounded-lg">
-                    <div class="text-center text-white">
-                      <p class="text-lg">Image not available</p>
+        <div 
+          className="relative"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {currentMeme.download_url && currentMeme.download_url.trim() !== '' ? (
+            <img
+              src={currentMeme.download_url}
+              alt={currentMeme.name}
+              className="max-w-full max-h-[80vh] object-contain rounded-lg"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.style.display = 'none';
+                const parent = target.parentElement;
+                if (parent) {
+                  parent.innerHTML = `
+                    <div class="w-full h-64 flex items-center justify-center bg-gray-800 rounded-lg">
+                      <div class="text-center text-white">
+                        <p class="text-lg">Image not available</p>
+                      </div>
                     </div>
-                  </div>
-                `;
-              }
-            }}
-          />
+                  `;
+                }
+              }}
+            />
+          ) : (
+            <div className="w-full h-64 flex items-center justify-center bg-gray-800 rounded-lg">
+              <div className="text-center text-white">
+                <p className="text-lg">No image available</p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Meme Info */}
@@ -201,6 +308,16 @@ export default function GitHubMemeGalleryModal({
             </button>
 
             <button
+              onClick={handleBoost}
+              disabled={isLoading}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-200 transform hover:scale-105 shadow-lg"
+              title="Boost me! (10 likes)"
+            >
+              <RocketLaunchIcon className="w-5 h-5" />
+              <span className="text-sm font-medium">Boost</span>
+            </button>
+
+            <button
               onClick={handleShare}
               className="flex items-center space-x-2 text-white hover:text-blue-400 transition-colors"
             >
@@ -222,6 +339,31 @@ export default function GitHubMemeGalleryModal({
             {currentIndex + 1} of {memes.length}
           </div>
         </div>
+
+        {/* Mobile Navigation Buttons */}
+        {memes.length > 1 && (
+          <div className="md:hidden flex items-center justify-center space-x-4 p-4 border-t border-gray-700">
+            <button
+              onClick={handlePrevious}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+            >
+              <ChevronLeftIcon className="w-5 h-5" />
+              <span className="text-sm font-medium">Previous</span>
+            </button>
+            
+            <span className="text-sm text-gray-300">
+              {currentIndex + 1} of {memes.length}
+            </span>
+            
+            <button
+              onClick={handleNext}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+            >
+              <span className="text-sm font-medium">Next</span>
+              <ChevronRightIcon className="w-5 h-5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

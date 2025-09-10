@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Meme, MemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
+from .models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
 from django.utils import timezone
 
 @admin.register(Meme)
@@ -46,6 +46,22 @@ class MemeLikeAdmin(admin.ModelAdmin):
     list_display = ['user', 'meme', 'created_at']
     list_filter = ['created_at']
     search_fields = ['user__username', 'meme__title']
+    readonly_fields = ['created_at']
+    date_hierarchy = 'created_at'
+
+@admin.register(AnonymousMemeLike)
+class AnonymousMemeLikeAdmin(admin.ModelAdmin):
+    list_display = ['anonymous_id', 'meme', 'created_at']
+    list_filter = ['created_at']
+    search_fields = ['anonymous_id', 'meme__title']
+    readonly_fields = ['created_at']
+    date_hierarchy = 'created_at'
+
+@admin.register(GitHubMemeLike)
+class GitHubMemeLikeAdmin(admin.ModelAdmin):
+    list_display = ['anonymous_id', 'github_meme_title', 'github_meme_id', 'created_at']
+    list_filter = ['created_at']
+    search_fields = ['anonymous_id', 'github_meme_title', 'github_meme_id']
     readonly_fields = ['created_at']
     date_hierarchy = 'created_at'
 

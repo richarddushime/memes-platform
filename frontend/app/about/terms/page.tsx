@@ -124,8 +124,8 @@ export default function TermsPage() {
               </h2>
               <p className="text-gray-700">
                 If you have any questions about these Terms of Service, please contact us at{' '}
-                <a href="mailto:legal@memeswebapp.com" className="text-blue-600 hover:text-blue-800">
-                  legal@memeswebapp.com
+                <a href="mailto:rdmo1o12@gmail.com" className="text-blue-600 hover:text-blue-800">
+                  rdmo1o12@gmail.com
                 </a>
               </p>
             </section>

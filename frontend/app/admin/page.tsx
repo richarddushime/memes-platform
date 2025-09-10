@@ -78,11 +78,13 @@ export default function AdminDashboard() {
   const [submissions, setSubmissions] = useState<GitHubSubmission[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [memes, setMemes] = useState<AdminMeme[]>([]);
+  const [comprehensiveStats, setComprehensiveStats] = useState<any>(null);
   
   // Loading states
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [loadingMemes, setLoadingMemes] = useState(false);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
+  const [loadingStats, setLoadingStats] = useState(false);
   
   // Error states
   const [error, setError] = useState('');
@@ -113,7 +115,8 @@ export default function AdminDashboard() {
       await Promise.all([
         loadSubmissions(),
         loadUsers(),
-        loadMemes()
+        loadMemes(),
+        loadComprehensiveStats()
       ]);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to load data';
@@ -154,6 +157,18 @@ export default function AdminDashboard() {
       console.error('Failed to load memes:', error);
     } finally {
       setLoadingMemes(false);
+    }
+  };
+
+  const loadComprehensiveStats = async () => {
+    try {
+      setLoadingStats(true);
+      const response = await apiClient.getComprehensiveStats();
+      setComprehensiveStats(response);
+    } catch (error: unknown) {
+      console.error('Failed to load comprehensive stats:', error);
+    } finally {
+      setLoadingStats(false);
     }
   };
 
@@ -325,6 +340,66 @@ export default function AdminDashboard() {
             </nav>
           </div>
 
+          {/* Platform Statistics Section - Moved to Top */}
+          {comprehensiveStats && (
+            <div className="mb-8">
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-6">Platform Statistics</h2>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-blue-100 text-sm font-medium">Memes Created</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_memes_created.toLocaleString()}</p>
+                        <p className="text-blue-100 text-xs mt-1">
+                          {comprehensiveStats.breakdown.local_memes.toLocaleString()} local + {comprehensiveStats.breakdown.github_memes.toLocaleString()} GitHub
+                        </p>
+                      </div>
+                      <PhotoIcon className="w-12 h-12 text-blue-200" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-green-100 text-sm font-medium">Likes Given</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_likes_given.toLocaleString()}</p>
+                        <p className="text-green-100 text-xs mt-1">
+                          {comprehensiveStats.breakdown.local_likes.toLocaleString()} local + {comprehensiveStats.breakdown.github_likes.toLocaleString()} GitHub
+                        </p>
+                      </div>
+                      <StarIcon className="w-12 h-12 text-green-200" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-purple-100 text-sm font-medium">Active Users</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_active_users.toLocaleString()}</p>
+                        <p className="text-purple-100 text-xs mt-1">
+                          of {comprehensiveStats.total_users.toLocaleString()} total users
+                        </p>
+                      </div>
+                      <UsersIcon className="w-12 h-12 text-purple-200" />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-orange-100 text-sm font-medium">Total Views</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_views.toLocaleString()}</p>
+                        <p className="text-orange-100 text-xs mt-1">Local memes only</p>
+                      </div>
+                      <EyeIcon className="w-12 h-12 text-orange-200" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Quick Actions Card */}
           <div className="mb-8">
             <div className="bg-white rounded-lg shadow p-6">
@@ -387,7 +462,7 @@ export default function AdminDashboard() {
                   <div className="flex items-center">
                     <PhotoIcon className="w-8 h-8 text-green-500" />
                     <div className="ml-4">
-                      <p className="text-sm font-medium text-gray-600">Total Memes</p>
+                      <p className="text-sm font-medium text-gray-600"> Memes Created</p>
                       <p className="text-2xl font-bold text-gray-900">{memes.length}</p>
                     </div>
                   </div>

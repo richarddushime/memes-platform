@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.db import models
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
-from .models import Meme, MemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
+from .models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
 from .serializers import (
     MemeSerializer,
     MemeCreateSerializer,
@@ -117,7 +117,7 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def like_meme(request, meme_id):
-    """Like a meme"""
+    """Like a meme (authenticated users)"""
     meme = get_object_or_404(Meme, meme_id=meme_id)
     user = request.user
     
@@ -135,9 +135,35 @@ def like_meme(request, meme_id):
     return Response({"detail": "Meme liked successfully"}, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def like_meme_anonymous(request, meme_id):
+    """Like a meme (anonymous users)"""
+    meme = get_object_or_404(Meme, meme_id=meme_id)
+    
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Check if already liked by this anonymous user
+    if AnonymousMemeLike.objects.filter(meme=meme, anonymous_id=anonymous_id).exists():
+        return Response(
+            {"detail": "You already liked this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create anonymous like
+    AnonymousMemeLike.objects.create(meme=meme, anonymous_id=anonymous_id)
+    meme.increment_likes()
+    
+    return Response({"detail": "Meme liked successfully"}, status=status.HTTP_201_CREATED)
+
+@api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def unlike_meme(request, meme_id):
-    """Unlike a meme"""
+    """Unlike a meme (authenticated users)"""
     meme = get_object_or_404(Meme, meme_id=meme_id)
     user = request.user
     
@@ -153,6 +179,187 @@ def unlike_meme(request, meme_id):
     meme.decrement_likes()
     
     return Response({"detail": "Meme unliked successfully"}, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def unlike_meme_anonymous(request, meme_id):
+    """Unlike a meme (anonymous users)"""
+    meme = get_object_or_404(Meme, meme_id=meme_id)
+    
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Find and delete anonymous like
+    like = AnonymousMemeLike.objects.filter(meme=meme, anonymous_id=anonymous_id).first()
+    if not like:
+        return Response(
+            {"detail": "You haven't liked this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    like.delete()
+    meme.decrement_likes()
+    
+    return Response({"detail": "Meme unliked successfully"}, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def like_github_meme(request, github_meme_id):
+    """Like a GitHub meme (anonymous users)"""
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Get meme data from request body
+    github_meme_title = request.data.get('title', 'GitHub Meme')
+    github_meme_url = request.data.get('url', '')
+    repository_owner = request.data.get('repository_owner', '')
+    
+    # Validate that we have a proper image URL
+    if not github_meme_url or github_meme_url.strip() == '':
+        return Response(
+            {"detail": "Image URL is required for GitHub memes"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Check if already liked or boosted by this anonymous user
+    if GitHubMemeLike.objects.filter(
+        github_meme_id=github_meme_id
+    ).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    ).exists():
+        return Response(
+            {"detail": "You already liked this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create GitHub meme like
+    GitHubMemeLike.objects.create(
+        github_meme_id=github_meme_id,
+        github_meme_title=github_meme_title,
+        github_meme_url=github_meme_url,
+        repository_owner=repository_owner,
+        anonymous_id=anonymous_id
+    )
+    
+    return Response({"detail": "GitHub meme liked successfully"}, status=status.HTTP_201_CREATED)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def unlike_github_meme(request, github_meme_id):
+    """Unlike a GitHub meme (anonymous users)"""
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Find and delete all GitHub meme likes (regular and boost entries)
+    likes = GitHubMemeLike.objects.filter(
+        github_meme_id=github_meme_id
+    ).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    )
+    
+    if not likes.exists():
+        return Response(
+            {"detail": "You haven't liked this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Delete all likes from this user
+    deleted_count = likes.count()
+    likes.delete()
+    
+    return Response({
+        "detail": f"GitHub meme unliked successfully ({deleted_count} like{'s' if deleted_count != 1 else ''} removed)"
+    }, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def boost_github_meme(request, github_meme_id):
+    """
+    Boost a GitHub meme with 10 likes (anonymous users)
+    """
+    # Get client IP and user agent for anonymous identification
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Get meme data from request body
+    github_meme_title = request.data.get('title', 'GitHub Meme')
+    github_meme_url = request.data.get('url', '')
+    repository_owner = request.data.get('repository_owner', '')
+    
+    # Validate that we have a proper image URL
+    if not github_meme_url or github_meme_url.strip() == '':
+        return Response(
+            {"detail": "Image URL is required for GitHub memes"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Check if already liked or boosted by this anonymous user
+    if GitHubMemeLike.objects.filter(
+        github_meme_id=github_meme_id
+    ).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    ).exists():
+        return Response(
+            {"detail": "You have already liked or boosted this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create 10 GitHub meme likes for boost
+    boost_likes = []
+    for i in range(10):
+        boost_likes.append(GitHubMemeLike(
+            github_meme_id=github_meme_id,
+            github_meme_title=github_meme_title,
+            github_meme_url=github_meme_url,
+            repository_owner=repository_owner,
+            anonymous_id=f"{anonymous_id}_boost_{i}"
+        ))
+    
+    GitHubMemeLike.objects.bulk_create(boost_likes)
+    
+    return Response({"detail": "GitHub meme boosted with 10 likes successfully"}, status=status.HTTP_201_CREATED)
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_github_meme_likes(request, github_meme_id):
+    """Get like count for a GitHub meme"""
+    like_count = GitHubMemeLike.objects.filter(github_meme_id=github_meme_id).count()
+    
+    # Check if current user has liked this meme
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Check for both regular likes and boost likes (which have _boost_ in the anonymous_id)
+    is_liked = GitHubMemeLike.objects.filter(
+        github_meme_id=github_meme_id
+    ).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    ).exists()
+    
+    return Response({
+        'like_count': like_count,
+        'is_liked_by_user': is_liked
+    })
 
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
@@ -217,7 +424,7 @@ def meme_analytics(request, meme_id):
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def trending_memes(request):
-    """Get trending memes"""
+    """Get trending memes (local memes only)"""
     # Get memes from the last 7 days ordered by engagement
     cutoff = timezone.now() - timedelta(days=7)
     memes = Meme.objects.filter(
@@ -246,8 +453,99 @@ def trending_memes(request):
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
+def trending_memes_with_github(request):
+    """Get trending memes including GitHub memes"""
+    # Get local memes from the last 7 days ordered by engagement
+    cutoff = timezone.now() - timedelta(days=7)
+    local_memes = Meme.objects.filter(
+        created_at__gte=cutoff,
+        is_approved=True,
+        status='PUBLISHED'
+    ).annotate(
+        engagement=F('likes') + F('shares') * 2 + F('views') * 0.1
+    ).order_by('-engagement')[:15]  # Get fewer local memes to make room for GitHub memes
+    
+    # Get trending GitHub memes (from the last 7 days)
+    github_cutoff = timezone.now() - timedelta(days=7)
+    trending_github_memes = GitHubMemeLike.objects.filter(
+        created_at__gte=github_cutoff
+    ).values('github_meme_id', 'github_meme_title', 'github_meme_url', 'repository_owner').annotate(
+        like_count=Count('id')
+    ).order_by('-like_count')[:5]  # Get top 5 trending GitHub memes
+    
+    # Combine and format the data
+    trending_data = []
+    
+    # Add local memes
+    for meme in local_memes:
+        trend_score = meme.get_performance_score()
+        growth_rate = meme.get_growth_rate()
+        
+        # Serialize the meme object
+        meme_serializer = MemeListSerializer(meme, context={'request': request})
+        meme_data = meme_serializer.data
+        
+        # Format for frontend MixedMeme interface
+        trending_data.append({
+            'id': str(meme_data['meme_id']),
+            'title': meme_data['title'],
+            'image_url': meme_data.get('image_url', ''),
+            'source': 'local',
+            'like_count': meme_data.get('likes', 0),
+            'is_liked_by_user': meme_data.get('is_liked_by_user', False),
+            'created_at': meme_data['created_at'],
+            'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'originalMeme': meme_data,  # Keep original data for reference
+            'trend_score': trend_score,
+            'growth_rate': growth_rate,
+            'time_period': '7 days'
+        })
+    
+    # Add GitHub memes
+    for github_meme in trending_github_memes:
+        # Get like status for this GitHub meme
+        client_ip = request.META.get('REMOTE_ADDR', '')
+        user_agent = request.META.get('HTTP_USER_AGENT', '')
+        anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+        is_liked = GitHubMemeLike.objects.filter(
+            github_meme_id=github_meme['github_meme_id']
+        ).filter(
+            Q(anonymous_id=anonymous_id) | 
+            Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+        ).exists()
+        
+        trending_data.append({
+            'id': github_meme['github_meme_id'],
+            'title': github_meme['github_meme_title'],
+            'image_url': github_meme['github_meme_url'],
+            'source': 'github',
+            'like_count': github_meme['like_count'],
+            'is_liked_by_user': is_liked,
+            'created_at': github_cutoff.isoformat(),  # Convert to ISO string
+            'created_by_username': github_meme.get('repository_owner', 'GitHub'),
+            'created_by_profile_image': '',
+            'githubMeme': {
+                'github_meme_id': github_meme['github_meme_id'],
+                'title': github_meme['github_meme_title'],
+                'url': github_meme['github_meme_url'],
+                'download_url': github_meme['github_meme_url'],
+                'repository_owner': github_meme.get('repository_owner', 'GitHub')
+            },
+            'trend_score': github_meme['like_count'] * 0.5,  # Simplified scoring
+            'growth_rate': 0,
+            'time_period': '7 days'
+        })
+    
+    # Sort by trend score
+    trending_data.sort(key=lambda x: x['trend_score'], reverse=True)
+    
+    return Response(trending_data[:20])  # Return top 20
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
 def popular_memes(request):
-    """Get popular memes (all-time)"""
+    """Get popular memes (all-time, local memes only)"""
     memes = Meme.objects.filter(
         is_approved=True,
         status='PUBLISHED'
@@ -257,6 +555,87 @@ def popular_memes(request):
     
     serializer = MemeListSerializer(memes, many=True, context={'request': request})
     return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def popular_memes_with_github(request):
+    """Get popular memes including GitHub memes (all-time)"""
+    # Get popular local memes
+    local_memes = Meme.objects.filter(
+        is_approved=True,
+        status='PUBLISHED'
+    ).annotate(
+        popularity=F('likes') + F('shares') * 0.5 + F('views') * 0.1
+    ).order_by('-popularity')[:15]  # Get fewer local memes to make room for GitHub memes
+    
+    # Get popular GitHub memes (all-time)
+    popular_github_memes = GitHubMemeLike.objects.values(
+        'github_meme_id', 'github_meme_title', 'github_meme_url', 'repository_owner'
+    ).annotate(
+        like_count=Count('id')
+    ).order_by('-like_count')[:5]  # Get top 5 popular GitHub memes
+    
+    # Combine and format the data
+    popular_data = []
+    
+    # Add local memes
+    for meme in local_memes:
+        # Serialize the meme object
+        meme_serializer = MemeListSerializer(meme, context={'request': request})
+        meme_data = meme_serializer.data
+        
+        # Format for frontend MixedMeme interface
+        popular_data.append({
+            'id': str(meme_data['meme_id']),
+            'title': meme_data['title'],
+            'image_url': meme_data.get('image_url', ''),
+            'source': 'local',
+            'like_count': meme_data.get('likes', 0),
+            'is_liked_by_user': meme_data.get('is_liked_by_user', False),
+            'created_at': meme_data['created_at'],
+            'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'originalMeme': meme_data,  # Keep original data for reference
+            'popularity': meme.likes + meme.shares * 0.5 + meme.views * 0.1
+        })
+    
+    # Add GitHub memes
+    for github_meme in popular_github_memes:
+        # Get like status for this GitHub meme
+        client_ip = request.META.get('REMOTE_ADDR', '')
+        user_agent = request.META.get('HTTP_USER_AGENT', '')
+        anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+        is_liked = GitHubMemeLike.objects.filter(
+            github_meme_id=github_meme['github_meme_id']
+        ).filter(
+            Q(anonymous_id=anonymous_id) | 
+            Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+        ).exists()
+        
+        popular_data.append({
+            'id': github_meme['github_meme_id'],
+            'title': github_meme['github_meme_title'],
+            'image_url': github_meme['github_meme_url'],
+            'source': 'github',
+            'like_count': github_meme['like_count'],
+            'is_liked_by_user': is_liked,
+            'created_at': timezone.now().isoformat(),  # Convert to ISO string
+            'created_by_username': github_meme.get('repository_owner', 'GitHub'),
+            'created_by_profile_image': '',
+            'githubMeme': {
+                'github_meme_id': github_meme['github_meme_id'],
+                'title': github_meme['github_meme_title'],
+                'url': github_meme['github_meme_url'],
+                'download_url': github_meme['github_meme_url'],
+                'repository_owner': github_meme.get('repository_owner', 'GitHub')
+            },
+            'popularity': github_meme['like_count'] * 0.5,  # Simplified scoring
+        })
+    
+    # Sort by popularity
+    popular_data.sort(key=lambda x: x['popularity'], reverse=True)
+    
+    return Response(popular_data[:20])  # Return top 20
 
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
@@ -272,7 +651,7 @@ def user_memes(request):
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def liked_memes(request):
-    """Get memes liked by the current user"""
+    """Get memes liked by the current user (local memes only)"""
     liked_meme_ids = MemeLike.objects.filter(
         user=request.user
     ).values_list('meme_id', flat=True)
@@ -285,6 +664,80 @@ def liked_memes(request):
     
     serializer = MemeListSerializer(memes, many=True, context={'request': request})
     return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def liked_memes_with_github(request):
+    """Get memes liked by the current user including GitHub memes"""
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    liked_data = []
+    
+    # Get liked local memes (for authenticated users)
+    if request.user.is_authenticated:
+        liked_meme_ids = MemeLike.objects.filter(
+            user=request.user
+        ).values_list('meme_id', flat=True)
+        
+        local_memes = Meme.objects.filter(
+            meme_id__in=liked_meme_ids,
+            is_approved=True,
+            status='PUBLISHED'
+        ).order_by('-created_at')
+        
+        for meme in local_memes:
+            # Serialize the meme object
+            meme_serializer = MemeListSerializer(meme, context={'request': request})
+            meme_data = meme_serializer.data
+            
+            # Format for frontend MixedMeme interface
+            liked_data.append({
+                'id': str(meme_data['meme_id']),
+                'title': meme_data['title'],
+                'image_url': meme_data.get('image_url', ''),
+                'source': 'local',
+                'like_count': meme_data.get('likes', 0),
+                'is_liked_by_user': meme_data.get('is_liked_by_user', False),
+                'created_at': meme_data['created_at'],
+                'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
+                'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+                'originalMeme': meme_data,  # Keep original data for reference
+                'liked_at': meme.created_at.isoformat()  # Convert to ISO string
+            })
+    
+    # Get liked GitHub memes (for anonymous users)
+    liked_github_memes = GitHubMemeLike.objects.filter(
+        anonymous_id=anonymous_id
+    ).order_by('-created_at')
+    
+    for github_like in liked_github_memes:
+        liked_data.append({
+            'id': github_like.github_meme_id,
+            'title': github_like.github_meme_title,
+            'image_url': github_like.github_meme_url,
+            'source': 'github',
+            'like_count': GitHubMemeLike.objects.filter(github_meme_id=github_like.github_meme_id).count(),
+            'is_liked_by_user': True,  # This user has liked it
+            'created_at': github_like.created_at.isoformat(),
+            'created_by_username': github_like.repository_owner or 'GitHub',
+            'created_by_profile_image': '',
+            'githubMeme': {
+                'github_meme_id': github_like.github_meme_id,
+                'title': github_like.github_meme_title,
+                'url': github_like.github_meme_url,
+                'download_url': github_like.github_meme_url,
+                'repository_owner': github_like.repository_owner or 'GitHub'
+            },
+            'liked_at': github_like.created_at.isoformat()
+        })
+    
+    # Sort by liked_at (most recent first)
+    liked_data.sort(key=lambda x: x['liked_at'], reverse=True)
+    
+    return Response(liked_data)
 
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])

@@ -654,6 +654,10 @@ def get_all_users(request):
         
         users_data = []
         for user in users:
+            # Calculate actual stats dynamically
+            total_memes = user.get_total_memes_created()
+            total_likes = user.get_total_likes_received()
+            
             users_data.append({
                 'user_id': str(user.user_id),
                 'username': user.username,
@@ -662,8 +666,8 @@ def get_all_users(request):
                 'is_staff': user.is_staff,
                 'is_superuser': user.is_superuser,
                 'is_verified': user.is_verified,
-                'total_memes_created': user.total_memes_created,
-                'total_likes_received': user.total_likes_received,
+                'total_memes_created': total_memes,
+                'total_likes_received': total_likes,
                 'created_at': user.created_at.isoformat(),
                 'last_login': user.last_login.isoformat() if user.last_login else None,
             })
@@ -799,10 +803,10 @@ def get_all_memes(request):
                     'description': meme.description or '',
                     'image_url': meme.image.url if meme.image else None,
                     'status': meme.status or 'DRAFT',
-                    'is_approved': getattr(meme, 'is_approved', False),
-                    'is_featured': getattr(meme, 'is_featured', False),
-                    'like_count': getattr(meme, 'likes', 0),
-                    'view_count': getattr(meme, 'views', 0),
+                    'is_approved': meme.is_approved,
+                    'is_featured': meme.is_featured,
+                    'like_count': meme.likes,
+                    'view_count': meme.views,
                     'created_by_username': meme.created_by.username if meme.created_by else 'Unknown',
                     'created_at': meme.created_at.isoformat() if meme.created_at else None,
                     'updated_at': meme.updated_at.isoformat() if meme.updated_at else None,
@@ -932,3 +936,252 @@ def debug_memes(request):
         'approved_published_memes': approved_memes,
         'sample_memes': meme_data
     })
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_public_stats(request):
+    """
+    Get public platform statistics (accessible to everyone)
+    """
+    try:
+        from users_ops.models import User
+        from memes_ops.models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike
+        from django.db import models
+        
+        # Calculate local meme stats - count ALL memes (not just published/approved)
+        total_local_memes = Meme.objects.count()
+        total_local_likes = MemeLike.objects.count() + AnonymousMemeLike.objects.count()
+        total_local_views = Meme.objects.aggregate(
+            total=models.Sum('views')
+        )['total'] or 0
+        
+        # Calculate GitHub meme stats
+        total_github_likes = GitHubMemeLike.objects.count()
+        
+        # Get GitHub memes count using the same logic as the frontend
+        # This replicates the getMixedMemes logic to get the actual count
+        try:
+            import requests
+            
+            # GitHub API configuration (same as frontend)
+            github_api_base = "https://api.github.com"
+            github_repo_owner = "richarddushime"
+            github_repo_name = "TheBigMemesStore"
+            
+            # Get main repository memes (same as frontend getGitHubMemes)
+            response = requests.get(
+                f"{github_api_base}/repos/{github_repo_owner}/{github_repo_name}/contents",
+                headers={
+                    'Accept': 'application/vnd.github.v3+json',
+                    'User-Agent': 'MemesWebApp/1.0',
+                },
+                timeout=10
+            )
+            
+            main_repo_count = 0
+            if response.status_code == 200:
+                contents = response.json()
+                # Filter for image files only (same logic as frontend)
+                image_files = [item for item in contents if item.get('type') == 'file' and 
+                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
+                main_repo_count = len(image_files)
+            
+            # Get approved submissions count (same as frontend)
+            approved_repos_count = 0
+            try:
+                from core.models import GitHubRepositorySubmission
+                approved_repos = GitHubRepositorySubmission.objects.filter(status='APPROVED')
+                
+                for repo in approved_repos:
+                    try:
+                        # Make API call to get repository contents
+                        repo_response = requests.get(
+                            f"{github_api_base}/repos/{repo.repository_owner}/{repo.repository_name}/contents/{repo.repository_path or ''}",
+                            headers={
+                                'Accept': 'application/vnd.github.v3+json',
+                                'User-Agent': 'MemesWebApp/1.0',
+                            },
+                            timeout=10
+                        )
+                        
+                        if repo_response.status_code == 200:
+                            repo_contents = repo_response.json()
+                            # Filter for image files only
+                            repo_image_files = [item for item in repo_contents if item.get('type') == 'file' and 
+                                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
+                            approved_repos_count += len(repo_image_files)
+                    except Exception as repo_error:
+                        print(f"Failed to fetch memes from {repo.repository_owner}/{repo.repository_name}: {repo_error}")
+                        continue
+                        
+            except Exception as approved_error:
+                print(f"Failed to fetch approved repositories: {approved_error}")
+            
+            total_github_memes = main_repo_count + approved_repos_count
+            
+        except Exception as e:
+            print(f"Failed to fetch GitHub memes count: {e}")
+            total_github_memes = 0
+        
+        # Calculate user stats
+        total_active_users = User.objects.filter(is_active=True).count()
+        total_users = User.objects.count()
+        
+        # Calculate total likes given (both local and GitHub)
+        total_likes_given = total_local_likes + total_github_likes
+        
+        # Calculate total views (local memes only, GitHub memes don't have view tracking)
+        total_views = total_local_views
+        
+        # Calculate total memes created (local + GitHub memes)
+        total_memes_created = total_local_memes + total_github_memes
+        
+        stats = {
+            'total_memes_created': total_memes_created,
+            'total_likes_given': total_likes_given,
+            'total_active_users': total_active_users,
+            'total_users': total_users,
+            'total_views': total_views,
+            'breakdown': {
+                'local_memes': total_local_memes,
+                'github_memes': total_github_memes,
+                'local_likes': total_local_likes,
+                'github_likes': total_github_likes,
+                'local_views': total_local_views,
+            }
+        }
+        return Response(stats, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def get_comprehensive_stats(request):
+    """
+    Get comprehensive platform statistics (admin only)
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        return Response(
+            {'error': 'Admin access required'}, 
+            status=status.HTTP_403_FORBIDDEN
+        )
+
+    try:
+        from users_ops.models import User
+        from memes_ops.models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike
+        from django.db import models
+        
+        # Calculate local meme stats - count ALL memes (not just published/approved)
+        total_local_memes = Meme.objects.count()
+        total_local_likes = MemeLike.objects.count() + AnonymousMemeLike.objects.count()
+        total_local_views = Meme.objects.aggregate(
+            total=models.Sum('views')
+        )['total'] or 0
+        
+        # Calculate GitHub meme stats
+        total_github_likes = GitHubMemeLike.objects.count()
+        
+        # Get GitHub memes count using the same logic as the frontend
+        # This replicates the getMixedMemes logic to get the actual count
+        try:
+            import requests
+            
+            # GitHub API configuration (same as frontend)
+            github_api_base = "https://api.github.com"
+            github_repo_owner = "richarddushime"
+            github_repo_name = "TheBigMemesStore"
+            
+            # Get main repository memes (same as frontend getGitHubMemes)
+            response = requests.get(
+                f"{github_api_base}/repos/{github_repo_owner}/{github_repo_name}/contents",
+                headers={
+                    'Accept': 'application/vnd.github.v3+json',
+                    'User-Agent': 'MemesWebApp/1.0',
+                },
+                timeout=10
+            )
+            
+            main_repo_count = 0
+            if response.status_code == 200:
+                contents = response.json()
+                # Filter for image files only (same logic as frontend)
+                image_files = [item for item in contents if item.get('type') == 'file' and 
+                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
+                main_repo_count = len(image_files)
+            
+            # Get approved submissions count (same as frontend)
+            approved_repos_count = 0
+            try:
+                from core.models import GitHubRepositorySubmission
+                approved_repos = GitHubRepositorySubmission.objects.filter(status='APPROVED')
+                
+                for repo in approved_repos:
+                    try:
+                        # Make API call to get repository contents
+                        repo_response = requests.get(
+                            f"{github_api_base}/repos/{repo.repository_owner}/{repo.repository_name}/contents/{repo.repository_path or ''}",
+                            headers={
+                                'Accept': 'application/vnd.github.v3+json',
+                                'User-Agent': 'MemesWebApp/1.0',
+                            },
+                            timeout=10
+                        )
+                        
+                        if repo_response.status_code == 200:
+                            repo_contents = repo_response.json()
+                            # Filter for image files only
+                            repo_image_files = [item for item in repo_contents if item.get('type') == 'file' and 
+                                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
+                            approved_repos_count += len(repo_image_files)
+                    except Exception as repo_error:
+                        print(f"Failed to fetch memes from {repo.repository_owner}/{repo.repository_name}: {repo_error}")
+                        continue
+                        
+            except Exception as approved_error:
+                print(f"Failed to fetch approved repositories: {approved_error}")
+            
+            total_github_memes = main_repo_count + approved_repos_count
+            
+        except Exception as e:
+            print(f"Failed to fetch GitHub memes count: {e}")
+            total_github_memes = 0
+        
+        # Calculate user stats
+        total_active_users = User.objects.filter(is_active=True).count()
+        total_users = User.objects.count()
+        
+        # Calculate total likes given (both local and GitHub)
+        total_likes_given = total_local_likes + total_github_likes
+        
+        # Calculate total views (local memes only, GitHub memes don't have view tracking)
+        total_views = total_local_views
+        
+        # Calculate total memes created (local + GitHub memes)
+        total_memes_created = total_local_memes + total_github_memes
+        
+        stats = {
+            'total_memes_created': total_memes_created,
+            'total_likes_given': total_likes_given,
+            'total_active_users': total_active_users,
+            'total_users': total_users,
+            'total_views': total_views,
+            'breakdown': {
+                'local_memes': total_local_memes,
+                'github_memes': total_github_memes,
+                'local_likes': total_local_likes,
+                'github_likes': total_github_likes,
+                'local_views': total_local_views,
+            }
+        }
+
+        return Response(stats, status=status.HTTP_200_OK)
+
+    except Exception as e:
+        return Response(
+            {'error': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )

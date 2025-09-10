@@ -19,6 +19,7 @@ export interface User {
   is_verified: boolean;
   total_memes_created: number;
   total_likes_received: number;
+  total_views_received: number;
   meme_count: number;
   created_at: string;
   last_login?: string;
@@ -238,7 +239,54 @@ class ApiClient {
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        
+        console.error('API Error:', {
+          status: response.status,
+          statusText: response.statusText,
+          url,
+          errorData: Object.keys(errorData).length > 0 ? errorData : 'No error details'
+        });
+        
+        // Provide more specific error messages based on status codes
+        let errorMessage = errorData.message || errorData.detail;
+        
+        if (!errorMessage) {
+          switch (response.status) {
+            case 400:
+              errorMessage = 'Invalid request. Please check your input and try again.';
+              break;
+            case 401:
+              errorMessage = 'Authentication required. Please log in to continue.';
+              break;
+            case 403:
+              errorMessage = 'Access denied. You don\'t have permission to perform this action.';
+              break;
+            case 404:
+              errorMessage = 'The requested resource was not found.';
+              break;
+            case 409:
+              errorMessage = 'This resource already exists or conflicts with existing data.';
+              break;
+            case 422:
+              errorMessage = 'Invalid data provided. Please check your input and try again.';
+              break;
+            case 429:
+              errorMessage = 'Too many requests. Please wait a moment and try again.';
+              break;
+            case 500:
+              errorMessage = 'Server error. Please try again later.';
+              break;
+            case 502:
+            case 503:
+            case 504:
+              errorMessage = 'Service temporarily unavailable. Please try again later.';
+              break;
+            default:
+              errorMessage = `Request failed with status ${response.status}. Please try again.`;
+          }
+        }
+        
+        throw new Error(errorMessage);
       }
 
       return await response.json();
@@ -389,13 +437,15 @@ class ApiClient {
   }
 
   async likeMeme(memeId: string): Promise<void> {
-    await this.request(`/memes/${memeId}/like/`, {
+    // Use anonymous like endpoint (no authentication required)
+    await this.request(`/memes/${memeId}/like-anonymous/`, {
       method: 'POST',
     });
   }
 
   async unlikeMeme(memeId: string): Promise<void> {
-    await this.request(`/memes/${memeId}/unlike/`, {
+    // Use anonymous unlike endpoint (no authentication required)
+    await this.request(`/memes/${memeId}/unlike-anonymous/`, {
       method: 'POST',
     });
   }
@@ -417,8 +467,20 @@ class ApiClient {
     return response.map(item => item.meme);
   }
 
+  async getTrendingMemesWithGitHub(): Promise<any[]> {
+    return this.request('/trending-with-github/');
+  }
+
   async getPopularMemes(): Promise<Meme[]> {
     return this.request<Meme[]>('/popular/');
+  }
+
+  async getPopularMemesWithGitHub(): Promise<any[]> {
+    return this.request('/popular-with-github/');
+  }
+
+  async getLikedMemesWithGitHub(): Promise<any[]> {
+    return this.request('/liked-memes-with-github/');
   }
 
   async getUserMemes(): Promise<Meme[]> {
@@ -734,16 +796,35 @@ class ApiClient {
           }
           
           // Convert GitHub memes to mixed format
-          githubMixedMemes = allGitHubMemes.map((meme: GitHubMeme) => ({
-            id: `github-${meme.sha}`,
-            title: meme.name.replace(/\.[^/.]+$/, ''), // Remove file extension
-            image_url: meme.download_url,
-            source: 'github' as const,
-            githubMeme: meme,
-            like_count: 0, // GitHub memes start with 0 likes
-            is_liked_by_user: false, // GitHub memes are not liked by default
-            created_at: new Date().toISOString(), // Use current date for GitHub memes
-            created_by_username: meme.repository_owner || 'Unknown', // Set the repository owner as username
+          githubMixedMemes = await Promise.all(allGitHubMemes.map(async (meme: GitHubMeme) => {
+            try {
+              // Get actual like count and status for this GitHub meme
+              const likeStatus = await this.getGitHubMemeLikeStatus(`github-${meme.sha}`);
+              return {
+                id: `github-${meme.sha}`,
+                title: meme.name.replace(/\.[^/.]+$/, ''), // Remove file extension
+                image_url: meme.download_url,
+                source: 'github' as const,
+                githubMeme: meme,
+                like_count: likeStatus.like_count,
+                is_liked_by_user: likeStatus.is_liked_by_user,
+                created_at: new Date().toISOString(), // Use current date for GitHub memes
+                created_by_username: meme.repository_owner || 'Unknown', // Set the repository owner as username
+              };
+            } catch (error) {
+              // If we can't get like status, use defaults
+              return {
+                id: `github-${meme.sha}`,
+                title: meme.name.replace(/\.[^/.]+$/, ''), // Remove file extension
+                image_url: meme.download_url,
+                source: 'github' as const,
+                githubMeme: meme,
+                like_count: 0,
+                is_liked_by_user: false,
+                created_at: new Date().toISOString(),
+                created_by_username: meme.repository_owner || 'Unknown',
+              };
+            }
           }));
         } catch (githubError) {
           console.warn('Failed to fetch GitHub memes:', githubError);
@@ -827,12 +908,22 @@ class ApiClient {
   }
 
   // Like/Unlike mixed meme
-  async likeMixedMeme(memeId: string, source: 'local' | 'github'): Promise<void> {
+  async likeMixedMeme(memeId: string, source: 'local' | 'github', memeData?: any): Promise<void> {
     if (source === 'local') {
       await this.likeMeme(memeId);
     } else {
-      // For GitHub memes, we could store likes in localStorage or a separate service
-      // For now, we'll just log the action
+      // For GitHub memes, use the new GitHub meme like endpoint
+      await this.request(`/github-memes/${memeId}/like/`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: memeData?.title || memeData?.name || 'GitHub Meme',
+          url: memeData?.image_url || memeData?.download_url || memeData?.githubMeme?.download_url || '',
+          repository_owner: memeData?.repository_owner || memeData?.githubMeme?.repository_owner || ''
+        }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
     }
   }
 
@@ -840,8 +931,44 @@ class ApiClient {
     if (source === 'local') {
       await this.unlikeMeme(memeId);
     } else {
-      // GitHub meme unliked
+      // For GitHub memes, use the new GitHub meme unlike endpoint
+      await this.request(`/github-memes/${memeId}/unlike/`, {
+        method: 'POST',
+      });
     }
+  }
+
+  async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: any): Promise<void> {
+    if (source === 'local') {
+      // For local memes, we could implement a boost feature
+      // For now, just like the meme 10 times
+      for (let i = 0; i < 10; i++) {
+        await this.likeMeme(memeId);
+      }
+    } else {
+      // For GitHub memes, use the boost endpoint
+      // Handle both MixedMeme and ExtendedGitHubMeme data structures
+      const title = memeData?.title || memeData?.name || 'GitHub Meme';
+      const url = memeData?.image_url || memeData?.download_url || memeData?.githubMeme?.download_url || '';
+      const repository_owner = memeData?.repository_owner || memeData?.githubMeme?.repository_owner || '';
+      
+      await this.request(`/github-memes/${memeId}/boost/`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          url,
+          repository_owner
+        }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+    }
+  }
+
+  // Get like status for GitHub memes
+  async getGitHubMemeLikeStatus(githubMemeId: string): Promise<{like_count: number, is_liked_by_user: boolean}> {
+    return this.request(`/github-memes/${githubMemeId}/likes/`);
   }
 
   // Share mixed meme
@@ -1040,10 +1167,20 @@ class ApiClient {
     }
   }
 
-  async likeGitHubMeme(memeId: string): Promise<void> {
+  async likeGitHubMeme(memeId: string, memeData?: any): Promise<void> {
     try {
+      const body = memeData ? {
+        title: memeData.title || memeData.name || 'GitHub Meme',
+        url: memeData.download_url || memeData.url || '',
+        repository_owner: memeData.repository_owner || ''
+      } : {};
+      
       await this.request(`/github-memes/${memeId}/like/`, {
         method: 'POST',
+        body: JSON.stringify(body),
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
     } catch (error) {
       console.error('Failed to like GitHub meme:', error);
@@ -1069,6 +1206,34 @@ class ApiClient {
       });
     } catch (error) {
       console.error('Failed to share GitHub meme:', error);
+      throw error;
+    }
+  }
+
+  // Public: Get platform statistics (accessible to everyone)
+  async getPublicStats(): Promise<any> {
+    try {
+      const response = await this.request<any>('/stats/public/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get public stats:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Get comprehensive platform statistics
+  async getComprehensiveStats(): Promise<any> {
+    try {
+      const response = await this.request<any>('/admin/stats/comprehensive/', {
+        method: 'GET',
+      });
+      
+      return response;
+    } catch (error) {
+      console.error('Failed to get comprehensive stats:', error);
       throw error;
     }
   }

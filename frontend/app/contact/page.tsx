@@ -124,7 +124,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-900">Email</p>
-                      <p className="text-sm text-gray-600">contact@memeswebapp.com</p>
+                      <p className="text-sm text-gray-600">rdmo1o12@gmail.com</p>
                     </div>
                   </div>
                   

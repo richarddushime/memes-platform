@@ -64,6 +64,39 @@ class User(AbstractUser):
                     domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
                     return f"{domain}{self.profile_image.url}"
         return None  # Return None to indicate no profile image
+    
+    def get_total_memes_created(self):
+        """
+        Calculate total memes created by this user
+        """
+        from memes_ops.models import Meme
+        return Meme.objects.filter(created_by=self, status='PUBLISHED', is_approved=True).count()
+    
+    def get_total_likes_received(self):
+        """
+        Calculate total likes received by this user's memes
+        """
+        from memes_ops.models import Meme
+        from django.db.models import Sum
+        result = Meme.objects.filter(
+            created_by=self, 
+            status='PUBLISHED', 
+            is_approved=True
+        ).aggregate(total=Sum('likes'))['total']
+        return result or 0
+    
+    def get_total_views_received(self):
+        """
+        Calculate total views received by this user's memes
+        """
+        from memes_ops.models import Meme
+        from django.db.models import Sum
+        result = Meme.objects.filter(
+            created_by=self, 
+            status='PUBLISHED', 
+            is_approved=True
+        ).aggregate(total=Sum('views'))['total']
+        return result or 0
 
 
 class UserProfile(models.Model):

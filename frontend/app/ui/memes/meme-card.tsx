@@ -36,7 +36,7 @@ export default function MemeCard({
   const [showShareMenu, setShowShareMenu] = useState(false);
 
   const handleLike = async () => {
-    if (!isAuthenticated || isLiking) return;
+    if (isLiking) return;
 
     setIsLiking(true);
     try {
@@ -50,6 +50,16 @@ export default function MemeCard({
         setLikeCount(prev => prev + 1);
         setIsLiked(true);
         onLikeChange?.(meme.meme_id, true);
+      }
+      
+      // Refresh meme data to ensure persistence
+      try {
+        const updatedMeme = await apiClient.getMeme(meme.meme_id);
+        setIsLiked(updatedMeme.is_liked_by_user);
+        setLikeCount(updatedMeme.like_count || 0);
+      } catch (refreshError) {
+        console.warn('Failed to refresh meme data after like:', refreshError);
+        // Don't throw here as the like action was successful
       }
     } catch (error) {
       console.error('Failed to toggle like:', error);
@@ -227,12 +237,12 @@ export default function MemeCard({
               {/* Like button */}
               <button
                 onClick={handleLike}
-                disabled={!isAuthenticated || isLiking}
+                disabled={isLiking}
                 className={`flex items-center space-x-1 text-sm transition-colors ${
                   isLiked 
                     ? 'text-red-500 hover:text-red-600' 
                     : 'text-gray-500 hover:text-red-500'
-                } ${!isAuthenticated ? 'opacity-50 cursor-not-allowed' : ''}`}
+                } ${isLiking ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {isLiked ? (
                   <HeartSolidIcon className="w-5 h-5" />

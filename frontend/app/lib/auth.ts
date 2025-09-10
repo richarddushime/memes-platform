@@ -121,7 +121,26 @@ export function handleApiError(error: unknown): string {
     return String(error.response.data.message);
   }
   if (error && typeof error === 'object' && 'message' in error) {
-    return String(error.message);
+    const message = String(error.message);
+    
+    // Provide more user-friendly messages for common error patterns
+    if (message.includes('Network error')) {
+      return 'Unable to connect to the server. Please check your internet connection and try again.';
+    }
+    if (message.includes('HTTP error! status: 401')) {
+      return 'Your session has expired. Please log in again.';
+    }
+    if (message.includes('HTTP error! status: 403')) {
+      return 'You don\'t have permission to perform this action.';
+    }
+    if (message.includes('HTTP error! status: 404')) {
+      return 'The requested resource was not found.';
+    }
+    if (message.includes('HTTP error! status: 500')) {
+      return 'Server error occurred. Please try again later.';
+    }
+    
+    return message;
   }
-  return 'An unexpected error occurred';
+  return 'An unexpected error occurred. Please try again.';
 }

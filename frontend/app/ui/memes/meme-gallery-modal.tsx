@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { MixedMeme } from '@/app/lib/api';
-import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
 import { apiClient } from '@/app/lib/api';
+import { useToastHelpers } from '@/app/ui/common/toast';
 
 interface MemeGalleryModalProps {
   memes: MixedMeme[];
@@ -23,23 +24,51 @@ export default function MemeGalleryModal({
   const [isLiked, setIsLiked] = useState(memes[initialIndex]?.is_liked_by_user || false);
   const [likeCount, setLikeCount] = useState(memes[initialIndex]?.like_count || 0);
   const [isLoading, setIsLoading] = useState(false);
+  const { success, error, warning } = useToastHelpers();
+
+  // Touch/swipe functionality
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
   const currentMeme = memes[currentIndex];
+
+  // Fetch like status when modal opens or current meme changes
+  useEffect(() => {
+    if (isOpen && currentMeme) {
+      fetchLikeStatus();
+    }
+  }, [isOpen, currentIndex, currentMeme]);
+
+  const fetchLikeStatus = async () => {
+    if (!currentMeme) return;
+    
+    try {
+      // For local memes, we can get the status from the meme data
+      // For GitHub memes, we need to fetch from API
+      if (currentMeme.source === 'github') {
+        const memeId = currentMeme.id.startsWith('github-') ? currentMeme.id : `github-${currentMeme.id}`;
+        const likeData = await apiClient.getGitHubMemeLikeStatus(memeId);
+        setLikeCount(likeData.like_count || 0);
+        setIsLiked(likeData.is_liked_by_user || false);
+      } else {
+        // For local memes, use the data from the meme object
+        setLikeCount(currentMeme.like_count || 0);
+        setIsLiked(currentMeme.is_liked_by_user || false);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch like status:', err);
+      // Fallback to initial values
+      setLikeCount(currentMeme.like_count || 0);
+      setIsLiked(currentMeme.is_liked_by_user || false);
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
       setCurrentIndex(initialIndex);
-      setIsLiked(memes[initialIndex]?.is_liked_by_user || false);
-      setLikeCount(memes[initialIndex]?.like_count || 0);
     }
-  }, [isOpen, initialIndex, memes]);
+  }, [isOpen, initialIndex]);
 
-  useEffect(() => {
-    if (currentMeme) {
-      setIsLiked(currentMeme.is_liked_by_user);
-      setLikeCount(currentMeme.like_count);
-    }
-  }, [currentMeme]);
 
   const handlePrevious = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : memes.length - 1));
@@ -49,6 +78,31 @@ export default function MemeGalleryModal({
     setCurrentIndex((prev) => (prev < memes.length - 1 ? prev + 1 : 0));
   };
 
+  // Touch/swipe handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (isLeftSwipe && memes.length > 1) {
+      handleNext();
+    }
+    if (isRightSwipe && memes.length > 1) {
+      handlePrevious();
+    }
+  };
+
   const handleLike = async () => {
     if (isLoading || !currentMeme) return;
     
@@ -56,14 +110,17 @@ export default function MemeGalleryModal({
     try {
       if (isLiked) {
         await apiClient.unlikeMixedMeme(currentMeme.id, currentMeme.source);
-        setLikeCount(prev => Math.max(0, prev - 1));
+        success('💔 Unliked', 'Removed your like from this meme.');
       } else {
-        await apiClient.likeMixedMeme(currentMeme.id, currentMeme.source);
-        setLikeCount(prev => prev + 1);
+        await apiClient.likeMixedMeme(currentMeme.id, currentMeme.source, currentMeme);
+        success('❤️ Liked!', 'Added your like to this meme!');
       }
-      setIsLiked(!isLiked);
-    } catch (error) {
-      console.error('Failed to like/unlike meme:', error);
+      
+      // Refresh like status after operation
+      await fetchLikeStatus();
+    } catch (err: any) {
+      console.error('Failed to like/unlike meme:', err);
+      error('Like Failed', err.message || 'Failed to like/unlike meme. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -75,19 +132,60 @@ export default function MemeGalleryModal({
     try {
       await apiClient.shareMixedMeme(currentMeme.id, currentMeme.source);
       
+      // Create fun share messages
+      const funMessages = [
+        `😂 This meme is absolutely hilarious! Check it out: ${currentMeme.title}`,
+        `🤣 Can't stop laughing at this one! ${currentMeme.title} is pure gold!`,
+        `😆 This meme made my day! You gotta see ${currentMeme.title}`,
+        `😂😂😂 This is too good not to share! ${currentMeme.title}`,
+        `🤣 ROFL! This meme ${currentMeme.title} is comedy gold!`,
+        `😄 This meme ${currentMeme.title} is going viral! Don't miss out!`,
+        `😂 Pure comedy! ${currentMeme.title} had me in stitches!`,
+        `🤣 This meme ${currentMeme.title} is the funniest thing I've seen today!`
+      ];
+      
+      const randomMessage = funMessages[Math.floor(Math.random() * funMessages.length)];
+      const shareUrl = currentMeme.source === 'github' ? currentMeme.githubMeme?.url : window.location.href;
+      const fullShareText = `${randomMessage}\n\n${shareUrl}`;
+      
       if (navigator.share) {
         await navigator.share({
-          title: currentMeme.title,
-          text: `Check out this meme: ${currentMeme.title}`,
-          url: currentMeme.source === 'github' ? currentMeme.githubMeme?.html_url : window.location.href,
+          title: `😂 ${currentMeme.title} - Hilarious Meme!`,
+          text: fullShareText,
+          url: shareUrl,
         });
+        success('📤 Shared!', 'Meme shared successfully!');
       } else {
-        const shareUrl = currentMeme.source === 'github' ? currentMeme.githubMeme?.html_url : window.location.href;
-        await navigator.clipboard.writeText(shareUrl || '');
-        // You could add a toast notification here
+        await navigator.clipboard.writeText(fullShareText);
+        success('📋 Copied!', 'Meme link copied to clipboard!');
       }
-    } catch (error) {
-      console.error('Failed to share meme:', error);
+    } catch (err: any) {
+      console.error('Failed to share meme:', err);
+      error('Share Failed', err.message || 'Failed to share meme. Please try again.');
+    }
+  };
+
+  const handleBoost = async () => {
+    if (isLoading || !currentMeme) return;
+    
+    setIsLoading(true);
+    try {
+      await apiClient.boostMixedMeme(currentMeme.id, currentMeme.source, currentMeme);
+      success('🚀 Boosted!', 'Added 10 likes to this meme!');
+      
+      // Refresh like status after operation
+      await fetchLikeStatus();
+    } catch (err: any) {
+      console.error('Failed to boost meme:', err);
+      
+      // Check if it's already liked/boosted
+      if (err.message?.includes('already liked or boosted')) {
+        warning('Already Boosted!', 'You have already liked or boosted this meme.');
+      } else {
+        error('Boost Failed', err.message || 'Failed to boost meme. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -100,8 +198,10 @@ export default function MemeGalleryModal({
         : `${currentMeme.title}.jpg`;
       
       await apiClient.downloadMeme(currentMeme.image_url, filename);
-    } catch (error) {
-      console.error('Failed to download meme:', error);
+      success('📥 Downloaded!', 'Meme downloaded successfully!');
+    } catch (err: any) {
+      console.error('Failed to download meme:', err);
+      error('Download Failed', err.message || 'Failed to download meme. Please try again.');
     }
   };
 
@@ -134,19 +234,19 @@ export default function MemeGalleryModal({
     <div className="fixed inset-0 z-[9999] flex items-center justify-center">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black bg-opacity-75"
+        className="absolute inset-0 bg-black bg-opacity-90"
         onClick={onClose}
       />
       
       {/* Modal Content */}
-      <div className="relative max-w-4xl max-h-[90vh] w-full mx-4 bg-white rounded-lg overflow-hidden">
+      <div className="relative max-w-4xl max-h-[90vh] w-full mx-4 bg-gray-900 rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+        <div className="flex items-center justify-between p-4 border-b border-gray-700">
           <div className="flex items-center space-x-4">
-            <h2 className="text-lg font-semibold text-gray-900 truncate">
+            <h2 className="text-lg font-semibold text-white truncate">
               {currentMeme.title}
             </h2>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-300">
               {currentIndex + 1} of {memes.length}
             </span>
           </div>
@@ -155,26 +255,37 @@ export default function MemeGalleryModal({
             <button
               onClick={handleLike}
               disabled={isLoading}
-              className={`flex items-center space-x-1 px-3 py-1 rounded-md transition-colors ${
+              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-200 transform hover:scale-105 shadow-lg ${
                 isLiked 
-                  ? 'bg-red-500 text-white hover:bg-red-600' 
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600' 
+                  : 'bg-gradient-to-r from-gray-600 to-gray-700 text-white hover:from-gray-700 hover:to-gray-800'
               }`}
             >
               {isLiked ? (
-                <HeartIconSolid className="w-4 h-4" />
+                <HeartIconSolid className="w-5 h-5" />
               ) : (
-                <HeartIcon className="w-4 h-4" />
+                <HeartIcon className="w-5 h-5" />
               )}
-              <span className="text-sm">{likeCount}</span>
+              <span className="text-sm font-medium">{likeCount}</span>
+            </button>
+            
+            <button
+              onClick={handleBoost}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 transition-all duration-200 transform hover:scale-105 shadow-lg"
+              title="Boost me! (10 likes)"
+              disabled={isLoading}
+            >
+              <RocketLaunchIcon className="w-5 h-5" />
+              <span className="text-sm font-medium">Boost</span>
             </button>
             
             <button
               onClick={handleShare}
-              className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
-              title="Share"
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-200 transform hover:scale-105 shadow-lg"
+              title="Share with friends"
             >
-              <ShareIcon className="w-5 h-5" />
+              <span className="text-lg">😂</span>
+              <span className="text-sm font-medium">Share Laugh</span>
             </button>
             
             <button
@@ -187,7 +298,7 @@ export default function MemeGalleryModal({
             
             <button
               onClick={onClose}
-              className="p-2 text-gray-500 hover:text-gray-700 transition-colors"
+              className="p-2 text-gray-400 hover:text-white transition-colors"
             >
               <XMarkIcon className="w-6 h-6" />
             </button>
@@ -195,58 +306,97 @@ export default function MemeGalleryModal({
         </div>
 
         {/* Image Container */}
-        <div className="relative flex-1 flex items-center justify-center bg-gray-100">
-          <img
-            src={currentMeme.image_url}
-            alt={currentMeme.title}
-            className="max-w-full max-h-full object-contain"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.style.display = 'none';
-              const parent = target.parentElement;
-              if (parent) {
-                parent.innerHTML = `
-                  <div class="text-center text-gray-500">
-                    <svg class="w-24 h-24 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <p class="text-lg">Image not available</p>
-                  </div>
-                `;
-              }
-            }}
-          />
+        <div 
+          className="relative flex-1 flex items-center justify-center bg-gray-800"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {currentMeme.image_url && currentMeme.image_url.trim() !== '' ? (
+            <img
+              src={currentMeme.image_url}
+              alt={currentMeme.title}
+              className="max-w-full max-h-[80vh] object-contain rounded-lg"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.style.display = 'none';
+                const parent = target.parentElement;
+                if (parent) {
+                  parent.innerHTML = `
+                    <div class="w-full h-64 flex items-center justify-center bg-gray-800 rounded-lg">
+                      <div class="text-center text-white">
+                        <p class="text-lg">Image not available</p>
+                      </div>
+                    </div>
+                  `;
+                }
+              }}
+            />
+          ) : (
+            <div className="w-full h-64 flex items-center justify-center bg-gray-800 rounded-lg">
+              <div className="text-center text-white">
+                <p className="text-lg">No image available</p>
+              </div>
+            </div>
+          )}
 
-          {/* Navigation Buttons */}
+          {/* Navigation Buttons - Hidden on mobile, shown below on desktop */}
           {memes.length > 1 && (
             <>
+              {/* Desktop Navigation - Side buttons */}
               <button
                 onClick={handlePrevious}
-                className="absolute left-4 top-1/2 transform -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all duration-200"
+                className="hidden md:block absolute left-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
               >
-                <ChevronLeftIcon className="w-6 h-6 text-gray-700" />
+                <ChevronLeftIcon className="w-12 h-12" />
               </button>
               
               <button
                 onClick={handleNext}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full shadow-lg transition-all duration-200"
+                className="hidden md:block absolute right-4 top-1/2 transform -translate-y-1/2 text-white hover:text-gray-300 transition-colors z-10"
               >
-                <ChevronRightIcon className="w-6 h-6 text-gray-700" />
+                <ChevronRightIcon className="w-12 h-12" />
               </button>
             </>
           )}
         </div>
 
+        {/* Mobile Navigation Buttons */}
+        {memes.length > 1 && (
+          <div className="md:hidden flex items-center justify-center space-x-4 p-4 border-t border-gray-700">
+            <button
+              onClick={handlePrevious}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+            >
+              <ChevronLeftIcon className="w-5 h-5" />
+              <span className="text-sm font-medium">Previous</span>
+            </button>
+            
+            <span className="text-sm text-gray-300">
+              {currentIndex + 1} of {memes.length}
+            </span>
+            
+            <button
+              onClick={handleNext}
+              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-lg hover:from-gray-700 hover:to-gray-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+            >
+              <span className="text-sm font-medium">Next</span>
+              <ChevronRightIcon className="w-5 h-5" />
+            </button>
+          </div>
+        )}
+
         {/* Footer */}
-        <div className="p-4 border-t border-gray-200">
-          <div className="flex items-center justify-between text-sm text-gray-500">
+        <div className="p-4 border-t border-gray-700">
+          <div className="flex items-center justify-between text-sm text-gray-300">
             <div>
               {currentMeme.created_by_username && (
                 <span>By {currentMeme.created_by_username}</span>
               )}
             </div>
             <div className="flex items-center space-x-4">
-              <span>Use arrow keys or click buttons to navigate</span>
+              <span className="hidden md:inline">Use arrow keys or click buttons to navigate</span>
+              <span className="md:hidden">Swipe left/right to navigate</span>
               <span>Press ESC to close</span>
             </div>
           </div>

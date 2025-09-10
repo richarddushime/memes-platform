@@ -60,6 +60,8 @@ urlpatterns = [
     path('admin/memes/', views.get_all_memes, name='get_all_memes'),
     path('admin/memes/<uuid:meme_id>/delete/', views.delete_meme, name='delete_meme'),
     path('admin/memes/<uuid:meme_id>/update-status/', views.update_meme_status, name='update_meme_status'),
+    path('stats/public/', views.get_public_stats, name='get_public_stats'),
+    path('admin/stats/comprehensive/', views.get_comprehensive_stats, name='get_comprehensive_stats'),
     
     # Debug endpoints
     path('debug/memes/', views.debug_memes, name='debug_memes'),
