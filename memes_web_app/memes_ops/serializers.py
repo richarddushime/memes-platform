@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Meme, MemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
+from .models import Meme, MemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem, AnonymousMemeLike
 from users_ops.serializers import UserSerializer
 from core.serializers import TemplateListSerializer
 
@@ -37,8 +37,18 @@ class MemeSerializer(serializers.ModelSerializer):
     def get_is_liked_by_user(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
+            # Check for authenticated user likes
             return MemeLike.objects.filter(meme=obj, user=request.user).exists()
-        return False
+        else:
+            # Check for anonymous likes
+            client_ip = request.META.get('REMOTE_ADDR', '') if request else ''
+            user_agent = request.META.get('HTTP_USER_AGENT', '') if request else ''
+            anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+            
+            return AnonymousMemeLike.objects.filter(
+                meme=obj,
+                anonymous_id__startswith=anonymous_id
+            ).exists()
 
 
 class MemeCreateSerializer(serializers.ModelSerializer):
@@ -178,8 +188,18 @@ class MemeListSerializer(serializers.ModelSerializer):
     def get_is_liked_by_user(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
+            # Check for authenticated user likes
             return MemeLike.objects.filter(meme=obj, user=request.user).exists()
-        return False
+        else:
+            # Check for anonymous likes
+            client_ip = request.META.get('REMOTE_ADDR', '') if request else ''
+            user_agent = request.META.get('HTTP_USER_AGENT', '') if request else ''
+            anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+            
+            return AnonymousMemeLike.objects.filter(
+                meme=obj,
+                anonymous_id__startswith=anonymous_id
+            ).exists()
 
 
 class MemeLikeSerializer(serializers.ModelSerializer):

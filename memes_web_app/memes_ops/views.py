@@ -358,7 +358,10 @@ def like_meme_anonymous(request, meme_id):
     AnonymousMemeLike.objects.create(meme=meme, anonymous_id=anonymous_id)
     meme.increment_likes()
     
-    return Response({"detail": "Meme liked successfully"}, status=status.HTTP_201_CREATED)
+    return Response({
+        "detail": "Meme liked successfully",
+        "new_like_count": meme.likes
+    }, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
@@ -413,7 +416,10 @@ def unlike_meme_anonymous(request, meme_id):
     meme.likes = max(0, meme.likes - deleted_count)
     meme.save(update_fields=['likes'])
     
-    return Response({"detail": "Meme unliked successfully"}, status=status.HTTP_200_OK)
+    return Response({
+        "detail": "Meme unliked successfully",
+        "new_like_count": meme.likes
+    }, status=status.HTTP_200_OK)
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
@@ -742,11 +748,11 @@ def trending_memes_with_github(request):
             'title': meme_data['title'],
             'image_url': meme_data.get('image_url', ''),
             'source': 'local',
-            'like_count': meme_data.get('likes', 0),
+            'like_count': meme_data.get('like_count', 0),
             'is_liked_by_user': meme_data.get('is_liked_by_user', False),
             'created_at': meme_data['created_at'],
-            'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
-            'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'created_by_username': meme_data.get('created_by_username', ''),
+            'created_by_profile_image': meme_data.get('created_by_profile_image', ''),
             'originalMeme': meme_data,  # Keep original data for reference
             'trend_score': trend_score,
             'growth_rate': growth_rate,
@@ -841,11 +847,11 @@ def popular_memes_with_github(request):
             'title': meme_data['title'],
             'image_url': meme_data.get('image_url', ''),
             'source': 'local',
-            'like_count': meme_data.get('likes', 0),
+            'like_count': meme_data.get('like_count', 0),
             'is_liked_by_user': meme_data.get('is_liked_by_user', False),
             'created_at': meme_data['created_at'],
-            'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
-            'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+            'created_by_username': meme_data.get('created_by_username', ''),
+            'created_by_profile_image': meme_data.get('created_by_profile_image', ''),
             'originalMeme': meme_data,  # Keep original data for reference
             'popularity': meme.likes + meme.shares * 0.5 + meme.views * 0.1
         })
@@ -950,11 +956,11 @@ def liked_memes_with_github(request):
                 'title': meme_data['title'],
                 'image_url': meme_data.get('image_url', ''),
                 'source': 'local',
-                'like_count': meme_data.get('likes', 0),
+                'like_count': meme_data.get('like_count', 0),
                 'is_liked_by_user': meme_data.get('is_liked_by_user', False),
                 'created_at': meme_data['created_at'],
-                'created_by_username': meme_data.get('created_by', {}).get('username', '') if isinstance(meme_data.get('created_by'), dict) else '',
-                'created_by_profile_image': meme_data.get('created_by', {}).get('profile_image_url', '') if isinstance(meme_data.get('created_by'), dict) else '',
+                'created_by_username': meme_data.get('created_by_username', ''),
+                'created_by_profile_image': meme_data.get('created_by_profile_image', ''),
                 'originalMeme': meme_data,  # Keep original data for reference
                 'liked_at': meme.created_at.isoformat()  # Convert to ISO string
             })

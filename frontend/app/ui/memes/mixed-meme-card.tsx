@@ -35,13 +35,20 @@ export default function MixedMemeCard({
     setIsLoading(true);
     try {
       if (isLiked) {
-        await apiClient.unlikeMixedMeme(meme.id, meme.source);
-        setLikeCount(prev => Math.max(0, prev - 1));
+        const response = await apiClient.unlikeMixedMeme(meme.id, meme.source);
+        
+        // Update like count from response if available
+        if (response && typeof response === 'object' && 'new_like_count' in response) {
+          setLikeCount(response.new_like_count);
+        } else {
+          setLikeCount(prev => Math.max(0, prev - 1));
+        }
+        
         setIsLiked(false);
         onLikeChange?.(meme.id, false);
         success('💔 Unliked', 'Removed your like from this meme.');
       } else {
-        await apiClient.likeMixedMeme(meme.id, meme.source, {
+        const response = await apiClient.likeMixedMeme(meme.id, meme.source, {
           meme_id: meme.id,
           title: meme.title,
           description: '',
@@ -49,7 +56,14 @@ export default function MixedMemeCard({
           like_count: meme.like_count || 0,
           is_liked_by_user: meme.is_liked_by_user || false,
         });
-        setLikeCount(prev => prev + 1);
+        
+        // Update like count from response if available
+        if (response && typeof response === 'object' && 'new_like_count' in response) {
+          setLikeCount(response.new_like_count);
+        } else {
+          setLikeCount(prev => prev + 1);
+        }
+        
         setIsLiked(true);
         onLikeChange?.(meme.id, true);
         success('❤️ Liked!', 'Added your like to this meme!');
@@ -68,7 +82,7 @@ export default function MixedMemeCard({
     
     setIsLoading(true);
     try {
-      await apiClient.boostMixedMeme(meme.id, meme.source, {
+      const response = await apiClient.boostMixedMeme(meme.id, meme.source, {
         meme_id: meme.id,
         title: meme.title,
         description: '',
@@ -76,8 +90,16 @@ export default function MixedMemeCard({
         like_count: meme.like_count || 0,
         is_liked_by_user: meme.is_liked_by_user || false,
       });
-      setLikeCount(prev => prev + 10);
-      setIsLiked(true); // Mark as liked after boost
+      
+      // Update like count from response if available
+      if (response && typeof response === 'object' && 'new_like_count' in response) {
+        setLikeCount(response.new_like_count);
+      } else {
+        setLikeCount(prev => prev + 10);
+      }
+      
+      // Mark as liked after boost (boost always marks as liked)
+      setIsLiked(true);
       onLikeChange?.(meme.id, true);
       success('🚀 Boosted!', 'Added 10 likes to this meme!');
     } catch (err: unknown) {

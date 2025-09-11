@@ -1032,12 +1032,12 @@ class ApiClient {
   }
 
   // Like/Unlike mixed meme
-  async likeMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<void> {
+  async likeMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<any> {
     if (source === 'local') {
-      await this.likeMeme(memeId);
+      return await this.likeMeme(memeId);
     } else {
       // For GitHub memes, use the new GitHub meme like endpoint
-      await this.request(`/github-memes/${memeId}/like/`, {
+      return await this.request(`/github-memes/${memeId}/like/`, {
         method: 'POST',
         body: JSON.stringify({
           title: memeData?.title || 'GitHub Meme',
@@ -1051,21 +1051,21 @@ class ApiClient {
     }
   }
 
-  async unlikeMixedMeme(memeId: string, source: 'local' | 'github'): Promise<void> {
+  async unlikeMixedMeme(memeId: string, source: 'local' | 'github'): Promise<any> {
     if (source === 'local') {
-      await this.unlikeMeme(memeId);
+      return await this.unlikeMeme(memeId);
     } else {
       // For GitHub memes, use the new GitHub meme unlike endpoint
-      await this.request(`/github-memes/${memeId}/unlike/`, {
+      return await this.request(`/github-memes/${memeId}/unlike/`, {
         method: 'POST',
       });
     }
   }
 
-  async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<void> {
+  async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<any> {
     if (source === 'local') {
       // For local memes, use the dedicated boost endpoint
-      await this.request(`/memes/${memeId}/boost-anonymous/`, {
+      return await this.request(`/memes/${memeId}/boost-anonymous/`, {
         method: 'POST',
       });
     } else {
@@ -1075,7 +1075,7 @@ class ApiClient {
       const url = memeData?.image_url || '';
       const repository_owner = '';
       
-      await this.request(`/github-memes/${memeId}/boost/`, {
+      return await this.request(`/github-memes/${memeId}/boost/`, {
         method: 'POST',
         body: JSON.stringify({
           title,
