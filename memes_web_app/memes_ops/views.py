@@ -35,11 +35,8 @@ class MemeViewSet(viewsets.ModelViewSet):
         if getattr(self, 'swagger_fake_view', False):
             return Meme.objects.none()
         
-        # Only show approved, published memes to non-owners
-        queryset = Meme.objects.filter(
-            is_approved=True, 
-            status='PUBLISHED'
-        )
+        # Show all published memes (approved or not) - make them public by default
+        queryset = Meme.objects.filter(status='PUBLISHED')
         
         # Filter by category if provided
         category = self.request.query_params.get('category')
@@ -114,6 +111,40 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
         404: openapi.Response(description='Meme not found'),
     }
 )
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def test_image_urls(request):
+    """Test endpoint to check image URL generation"""
+    try:
+        from memes_ops.models import Meme
+        
+        # Get a few memes with images
+        memes_with_images = Meme.objects.filter(image__isnull=False)[:3]
+        
+        results = []
+        for meme in memes_with_images:
+            results.append({
+                'meme_id': str(meme.meme_id),
+                'title': meme.title,
+                'image_url': meme.get_image_url(),
+                'image_field': str(meme.image) if meme.image else None,
+                'image_url_field': meme.image_url,
+            })
+        
+        return Response({
+            'success': True,
+            'memes': results,
+            'total_memes_with_images': Meme.objects.filter(image__isnull=False).count()
+        })
+        
+    except Exception as e:
+        import traceback
+        return Response({
+            'success': False,
+            'error': str(e),
+            'traceback': traceback.format_exc()
+        }, status=500)
+
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def test_meme_creation(request):
