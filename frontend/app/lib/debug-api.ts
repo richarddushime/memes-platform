@@ -218,7 +218,11 @@ export async function debugFetch(
     try {
       responseData = await responseClone.json();
     } catch {
-      responseData = await responseClone.text();
+      try {
+        responseData = await responseClone.text();
+      } catch {
+        responseData = 'Unable to parse response body';
+      }
     }
 
     apiDebugger.logRequest(
@@ -233,7 +237,7 @@ export async function debugFetch(
   } catch (error) {
     const responseTime = Date.now() - startTime;
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
+    
     apiDebugger.logRequest(
       url,
       options.method || 'GET',
@@ -242,7 +246,7 @@ export async function debugFetch(
       undefined,
       errorMessage
     );
-
+    
     throw error;
   }
 }

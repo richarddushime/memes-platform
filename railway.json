@@ -12,7 +12,7 @@
   },
   "variables": {
     "DJANGO_SETTINGS_MODULE": "memes_web_app.settings",
-    "PYTHONPATH": "/memes_web_app",
+    "PYTHONPATH": "/app/memes_web_app",
     "PYTHONUNBUFFERED": "1",
     "DISABLE_COLLECTSTATIC": "0"
   }

@@ -1,0 +1,17 @@
+# Ignore frontend directory for Railway deployment
+frontend/
+node_modules/
+.next/
+*.log
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Keep only the Django backend
+!memes_web_app/
+!requirements.txt
+!railway.json
+!nixpacks.toml
+!Procfile

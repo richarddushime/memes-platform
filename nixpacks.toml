@@ -1,11 +1,17 @@
 [phases.setup]
-nixPkgs = ["python39", "pip"]
+nixPkgs = ["python39", "python39Packages.pip"]
 
 [phases.install]
-cmds = ["pip install -r memes_web_app/requirements.txt"]
+cmds = ["pip install -r requirements.txt"]
 
 [phases.build]
-cmds = ["cd memes_web_app && python manage.py collectstatic --noinput"]
+cmds = ["echo 'Build phase completed'"]
 
 [start]
-cmd = "cd memes_web_app && python manage.py migrate && python manage.py seed_data && gunicorn memes_web_app.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"
+cmd = "cd memes_web_app && python manage.py migrate && python manage.py collectstatic --noinput && python manage.py seed_data && gunicorn memes_web_app.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"
+
+[variables]
+DJANGO_SETTINGS_MODULE = "memes_web_app.settings"
+PYTHONPATH = "/app/memes_web_app"
+PYTHONUNBUFFERED = "1"
+DISABLE_COLLECTSTATIC = "0"
