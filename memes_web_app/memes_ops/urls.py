@@ -23,6 +23,7 @@ urlpatterns = [
     path('memes/<uuid:meme_id>/unlike/', views.unlike_meme, name='unlike_meme'),
     path('memes/<uuid:meme_id>/like-anonymous/', views.like_meme_anonymous, name='like_meme_anonymous'),
     path('memes/<uuid:meme_id>/unlike-anonymous/', views.unlike_meme_anonymous, name='unlike_meme_anonymous'),
+    path('memes/<uuid:meme_id>/boost-anonymous/', views.boost_meme_anonymous, name='boost_meme_anonymous'),
     
     # GitHub meme endpoints
     path('github-memes/<str:github_meme_id>/like/', views.like_github_meme, name='like_github_meme'),

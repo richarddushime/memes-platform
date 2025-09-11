@@ -344,10 +344,13 @@ def like_meme_anonymous(request, meme_id):
     # Create a simple identifier for anonymous users
     anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
     
-    # Check if already liked by this anonymous user
-    if AnonymousMemeLike.objects.filter(meme=meme, anonymous_id=anonymous_id).exists():
+    # Check if already liked or boosted by this anonymous user
+    if AnonymousMemeLike.objects.filter(meme=meme).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    ).exists():
         return Response(
-            {"detail": "You already liked this meme"},
+            {"detail": "You have already liked or boosted this meme"},
             status=status.HTTP_400_BAD_REQUEST
         )
     
@@ -390,18 +393,69 @@ def unlike_meme_anonymous(request, meme_id):
     # Create a simple identifier for anonymous users
     anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
     
-    # Find and delete anonymous like
-    like = AnonymousMemeLike.objects.filter(meme=meme, anonymous_id=anonymous_id).first()
-    if not like:
+    # Find and delete all anonymous likes (regular and boost entries)
+    likes = AnonymousMemeLike.objects.filter(meme=meme).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    )
+    
+    if not likes.exists():
         return Response(
             {"detail": "You haven't liked this meme"},
             status=status.HTTP_400_BAD_REQUEST
         )
     
-    like.delete()
-    meme.decrement_likes()
+    # Delete all likes from this user
+    deleted_count = likes.count()
+    likes.delete()
+    
+    # Update meme like count
+    meme.likes = max(0, meme.likes - deleted_count)
+    meme.save(update_fields=['likes'])
     
     return Response({"detail": "Meme unliked successfully"}, status=status.HTTP_200_OK)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def boost_meme_anonymous(request, meme_id):
+    """Boost a meme with 10 likes (anonymous users)"""
+    meme = get_object_or_404(Meme, meme_id=meme_id)
+    
+    # Get client IP address for anonymous tracking
+    client_ip = request.META.get('REMOTE_ADDR', '')
+    user_agent = request.META.get('HTTP_USER_AGENT', '')
+    
+    # Create a simple identifier for anonymous users
+    anonymous_id = f"{client_ip}_{hash(user_agent) % 10000}"
+    
+    # Check if already liked or boosted by this anonymous user
+    if AnonymousMemeLike.objects.filter(meme=meme).filter(
+        Q(anonymous_id=anonymous_id) | 
+        Q(anonymous_id__startswith=f"{anonymous_id}_boost_")
+    ).exists():
+        return Response(
+            {"detail": "You have already liked or boosted this meme"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create 10 anonymous meme likes for boost
+    boost_likes = []
+    for i in range(10):
+        boost_likes.append(AnonymousMemeLike(
+            meme=meme,
+            anonymous_id=f"{anonymous_id}_boost_{i}"
+        ))
+    
+    AnonymousMemeLike.objects.bulk_create(boost_likes)
+    
+    # Update meme like count
+    meme.likes += 10
+    meme.save(update_fields=['likes'])
+    
+    return Response({
+        "detail": "Meme boosted with 10 likes!",
+        "new_like_count": meme.likes
+    }, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])

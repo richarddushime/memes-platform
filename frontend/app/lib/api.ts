@@ -1064,20 +1064,10 @@ class ApiClient {
 
   async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<void> {
     if (source === 'local') {
-      // For local memes, we could implement a boost feature
-      // For now, just like the meme 10 times
-      // First check if already liked, if so, unlike first, then like 10 times
-      try {
-        // Try to unlike first (this will fail silently if not liked)
-        await this.unlikeMeme(memeId);
-      } catch {
-        // Ignore error if meme wasn't liked
-      }
-      
-      // Now like 10 times
-      for (let i = 0; i < 10; i++) {
-        await this.likeMeme(memeId);
-      }
+      // For local memes, use the dedicated boost endpoint
+      await this.request(`/memes/${memeId}/boost-anonymous/`, {
+        method: 'POST',
+      });
     } else {
       // For GitHub memes, use the boost endpoint
       // Handle both MixedMeme and ExtendedGitHubMeme data structures
