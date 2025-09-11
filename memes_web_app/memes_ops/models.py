@@ -124,6 +124,10 @@ class Meme(models.Model):
                 if not domain:
                     # Fallback to the known Railway domain
                     domain = 'https://laugh-it-out-memes.up.railway.app'
+                else:
+                    # Ensure domain has https:// protocol
+                    if not domain.startswith('http'):
+                        domain = f'https://{domain}'
                 return f"{domain}{self.image.url}"
         return self.image_url or ''
     
