@@ -1197,28 +1197,63 @@ def seed_initial_data(request):
         from django.core.management import call_command
         from io import StringIO
         import sys
-        
+
         # Capture the output
         output = StringIO()
         old_stdout = sys.stdout
         sys.stdout = output
-        
+
         try:
             # Call the existing seed_data management command
             call_command('seed_data')
             result = output.getvalue()
-            
+
             return Response({
                 'message': 'Initial data seeded successfully!',
                 'output': result
             }, status=status.HTTP_201_CREATED)
-            
+
         finally:
             sys.stdout = old_stdout
-            
+
     except Exception as e:
         return Response({
             'error': 'Failed to seed data',
+            'details': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def run_migration(request):
+    """
+    Run Django migrations
+    """
+    try:
+        from django.core.management import call_command
+        from io import StringIO
+        import sys
+
+        # Capture the output
+        output = StringIO()
+        old_stdout = sys.stdout
+        sys.stdout = output
+
+        try:
+            # Run migrations
+            call_command('migrate', verbosity=2)
+            result = output.getvalue()
+
+            return Response({
+                'message': 'Migrations completed successfully!',
+                'output': result
+            }, status=status.HTTP_200_OK)
+
+        finally:
+            sys.stdout = old_stdout
+
+    except Exception as e:
+        return Response({
+            'error': 'Failed to run migrations',
             'details': str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 

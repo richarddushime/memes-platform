@@ -68,4 +68,6 @@ urlpatterns = [
     
     # Data seeding endpoint
     path('seed-data/', views.seed_initial_data, name='seed_initial_data'),
+    # Migration endpoint
+    path('run-migration/', views.run_migration, name='run_migration'),
 ]
