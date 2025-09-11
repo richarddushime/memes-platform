@@ -19,7 +19,9 @@ import {
   PhotoIcon,
   CodeBracketIcon,
   StarIcon,
-  CogIcon
+  CogIcon,
+  ShareIcon,
+  ArrowDownTrayIcon
 } from '@heroicons/react/24/outline';
 
 interface GitHubSubmission {
@@ -88,6 +90,8 @@ export default function AdminDashboard() {
     rejected_submissions: number;
     total_likes: number;
     total_views: number;
+    total_shares?: number;
+    total_downloads?: number;
     active_users_today: number;
     memes_created_today: number;
     breakdown: {
@@ -95,6 +99,10 @@ export default function AdminDashboard() {
       github_memes: number;
       local_likes: number;
       github_likes: number;
+      local_shares?: number;
+      github_shares?: number;
+      local_downloads?: number;
+      github_downloads?: number;
     };
   } | null>(null);
   
@@ -182,9 +190,46 @@ export default function AdminDashboard() {
     try {
       setLoadingStats(true);
       const response = await apiClient.getComprehensiveStats();
-      setComprehensiveStats(response);
+      
+      // Debug the response structure
+      console.log('Comprehensive stats response:', response);
+      
+      // Validate the response structure
+      if (response && typeof response === 'object') {
+        // Ensure required fields exist with fallback values
+        const validatedStats = {
+          total_users: response.total_users || 0,
+          total_memes: response.total_memes || 0,
+          total_submissions: response.total_submissions || 0,
+          pending_submissions: response.pending_submissions || 0,
+          approved_submissions: response.approved_submissions || 0,
+          rejected_submissions: response.rejected_submissions || 0,
+          total_likes: response.total_likes || 0,
+          total_views: response.total_views || 0,
+          total_shares: response.total_shares,
+          total_downloads: response.total_downloads,
+          active_users_today: response.active_users_today || 0,
+          memes_created_today: response.memes_created_today || 0,
+          breakdown: {
+            local_memes: response.breakdown?.local_memes || 0,
+            github_memes: response.breakdown?.github_memes || 0,
+            local_likes: response.breakdown?.local_likes || 0,
+            github_likes: response.breakdown?.github_likes || 0,
+            local_shares: response.breakdown?.local_shares,
+            github_shares: response.breakdown?.github_shares,
+            local_downloads: response.breakdown?.local_downloads,
+            github_downloads: response.breakdown?.github_downloads,
+          }
+        };
+        
+        setComprehensiveStats(validatedStats);
+      } else {
+        console.warn('Invalid stats response structure:', response);
+        setComprehensiveStats(null);
+      }
     } catch (error: unknown) {
       console.error('Failed to load comprehensive stats:', error);
+      setComprehensiveStats(null);
     } finally {
       setLoadingStats(false);
     }
@@ -359,11 +404,11 @@ export default function AdminDashboard() {
           </div>
 
           {/* Platform Statistics Section - Moved to Top */}
-          {comprehensiveStats && (
+          {comprehensiveStats && comprehensiveStats.total_memes !== undefined ? (
             <div className="mb-8">
               <div className="bg-white rounded-lg shadow p-6">
                 <h2 className="text-xl font-semibold text-gray-900 mb-6">Platform Statistics</h2>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
                     <div className="flex items-center justify-between">
                       <div>
@@ -412,6 +457,56 @@ export default function AdminDashboard() {
                       </div>
                       <EyeIcon className="w-12 h-12 text-orange-200" />
                     </div>
+                  </div>
+
+                  <div className="bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-cyan-100 text-sm font-medium">Total Shares</p>
+                        <p className="text-3xl font-bold">{(comprehensiveStats.total_shares || 0).toLocaleString()}</p>
+                        <p className="text-cyan-100 text-xs mt-1">
+                          {comprehensiveStats.total_shares !== undefined ? (
+                            <>
+                              {(comprehensiveStats.breakdown?.local_shares || 0).toLocaleString()} local + {(comprehensiveStats.breakdown?.github_shares || 0).toLocaleString()} GitHub
+                            </>
+                          ) : (
+                            'Stats coming soon'
+                          )}
+                        </p>
+                      </div>
+                      <ShareIcon className="w-12 h-12 text-cyan-200" />
+                    </div>
+                  </div>
+
+                  <div className="bg-gradient-to-r from-pink-500 to-pink-600 rounded-lg p-6 text-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-pink-100 text-sm font-medium">Total Downloads</p>
+                        <p className="text-3xl font-bold">{(comprehensiveStats.total_downloads || 0).toLocaleString()}</p>
+                        <p className="text-pink-100 text-xs mt-1">
+                          {comprehensiveStats.total_downloads !== undefined ? (
+                            <>
+                              {(comprehensiveStats.breakdown?.local_downloads || 0).toLocaleString()} local + {(comprehensiveStats.breakdown?.github_downloads || 0).toLocaleString()} GitHub
+                            </>
+                          ) : (
+                            'Stats coming soon'
+                          )}
+                        </p>
+                      </div>
+                      <ArrowDownTrayIcon className="w-12 h-12 text-pink-200" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-8">
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-6">Platform Statistics</h2>
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-500">Loading statistics...</p>
                   </div>
                 </div>
               </div>
