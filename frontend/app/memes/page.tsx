@@ -7,6 +7,7 @@ import { apiClient } from '@/app/lib/api';
 import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
+import CacheManager from '@/app/ui/common/cache-manager';
 import { FunnelIcon, CodeBracketIcon, PlusIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 
 export default function MemesPage() {
@@ -290,6 +291,7 @@ export default function MemesPage() {
       </main>
 
       <Footer />
+      <CacheManager />
     </div>
   );
 }

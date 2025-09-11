@@ -6,6 +6,7 @@ import { GitHubMeme, apiClient } from '@/app/lib/api';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
+import CacheManager from '@/app/ui/common/cache-manager';
 import { MagnifyingGlassIcon, PhotoIcon, HeartIcon, RocketLaunchIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import GitHubMemeGalleryModal from '@/app/ui/memes/github-meme-gallery-modal';
@@ -565,6 +566,7 @@ Discover and explore memes from our community and have fun
       </main>
 
       <Footer />
+      <CacheManager />
     </div>
   );
 }

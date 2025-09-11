@@ -9,6 +9,9 @@ const GITHUB_API_BASE = 'https://api.github.com';
 const GITHUB_REPO_OWNER = 'richarddushime';
 const GITHUB_REPO_NAME = 'TheBigMemesStore';
 
+// Import caching utilities
+import { cachedFetch, githubCache } from './cache';
+
 // Types for API responses
 export interface TextOverlay {
   id: string;
@@ -617,6 +620,8 @@ class ApiClient {
   // GitHub Repository methods
   async getGitHubMemes(): Promise<GitHubMeme[]> {
     try {
+      const url = `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents`;
+      
       const headers: HeadersInit = {
         'Accept': 'application/vnd.github.v3+json',
         'User-Agent': 'MemesWebApp/1.0',
@@ -628,27 +633,12 @@ class ApiClient {
         headers['Authorization'] = `token ${githubToken}`;
       }
 
-      const response = await fetch(
-        `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents`,
-        { headers }
+      // Use cached fetch with 1 hour TTL
+      const contents = await cachedFetch<GitHubMeme[]>(
+        url,
+        { headers },
+        60 * 60 * 1000 // 1 hour cache
       );
-
-      if (!response.ok) {
-        if (response.status === 403) {
-          const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
-          const rateLimitReset = response.headers.get('X-RateLimit-Reset');
-          
-          if (rateLimitRemaining === '0') {
-            const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset) * 1000) : new Date();
-            throw new Error(`GitHub API rate limit exceeded. Try again after ${resetTime.toLocaleTimeString()}. Consider adding a GitHub token to increase rate limits.`);
-          } else {
-            throw new Error(`GitHub API error: ${response.status}. This might be due to rate limiting or repository access issues.`);
-          }
-        }
-        throw new Error(`GitHub API error: ${response.status}`);
-      }
-
-      const contents = await response.json();
       
       // Filter for image files only
       const imageFiles = contents.filter((item: GitHubMeme) => {
@@ -659,6 +649,23 @@ class ApiClient {
       return imageFiles;
     } catch (error) {
       console.error('Failed to fetch GitHub memes:', error);
+      
+      // If it's a rate limit error, try to get cached data as fallback
+      if (error instanceof Error && error.message.includes('rate limit')) {
+        const cachedData = githubCache.get<GitHubMeme[]>(
+          `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents`
+        );
+        
+        if (cachedData) {
+          console.log('Using cached data due to rate limit');
+          const imageFiles = cachedData.filter((item: GitHubMeme) => {
+            const extension = item.name.toLowerCase().split('.').pop();
+            return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '');
+          });
+          return imageFiles;
+        }
+      }
+      
       throw error;
     }
   }
@@ -681,6 +688,7 @@ class ApiClient {
   async getGitHubRepoMemes(owner: string, repo: string, path?: string): Promise<GitHubMeme[]> {
     try {
       const apiPath = path ? `contents/${encodeURIComponent(path)}` : 'contents';
+      const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/${apiPath}`;
       
       const headers: HeadersInit = {
         'Accept': 'application/vnd.github.v3+json',
@@ -693,27 +701,12 @@ class ApiClient {
         headers['Authorization'] = `token ${githubToken}`;
       }
 
-      const response = await fetch(
-        `${GITHUB_API_BASE}/repos/${owner}/${repo}/${apiPath}`,
-        { headers }
+      // Use cached fetch with 1 hour TTL
+      const contents = await cachedFetch<GitHubMeme[]>(
+        url,
+        { headers },
+        60 * 60 * 1000 // 1 hour cache
       );
-
-      if (!response.ok) {
-        if (response.status === 403) {
-          const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
-          const rateLimitReset = response.headers.get('X-RateLimit-Reset');
-          
-          if (rateLimitRemaining === '0') {
-            const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset) * 1000) : new Date();
-            throw new Error(`GitHub API rate limit exceeded. Try again after ${resetTime.toLocaleTimeString()}. Consider adding a GitHub token to increase rate limits.`);
-          } else {
-            throw new Error(`GitHub API error: ${response.status}. This might be due to rate limiting or repository access issues.`);
-          }
-        }
-        throw new Error(`GitHub API error: ${response.status}`);
-      }
-
-      const contents = await response.json();
       
       // If it's a single file, return it as an array
       if (!Array.isArray(contents)) {
@@ -733,6 +726,32 @@ class ApiClient {
       return imageFiles;
     } catch (error) {
       console.error('Failed to fetch GitHub repo memes:', error);
+      
+      // If it's a rate limit error, try to get cached data as fallback
+      if (error instanceof Error && error.message.includes('rate limit')) {
+        const apiPath = path ? `contents/${encodeURIComponent(path)}` : 'contents';
+        const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/${apiPath}`;
+        const cachedData = githubCache.get<GitHubMeme[]>(url);
+        
+        if (cachedData) {
+          console.log(`Using cached data for ${owner}/${repo} due to rate limit`);
+          // If it's a single file, return it as an array
+          if (!Array.isArray(cachedData)) {
+            const extension = cachedData.name.toLowerCase().split('.').pop();
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '')) {
+              return [cachedData];
+            }
+            return [];
+          }
+          
+          const imageFiles = cachedData.filter((item: GitHubMeme) => {
+            const extension = item.name.toLowerCase().split('.').pop();
+            return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '');
+          });
+          return imageFiles;
+        }
+      }
+      
       throw error;
     }
   }
