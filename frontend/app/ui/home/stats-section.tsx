@@ -34,8 +34,10 @@ export default function StatsSection() {
 
   const loadStats = async () => {
     try {
+      console.log('Loading platform statistics...');
       // Get public platform stats from the backend
       const publicStats = await apiClient.getPublicStats();
+      console.log('Received stats:', publicStats);
       
       setStats({
         totalMemes: publicStats.total_memes_created || 0,
@@ -43,8 +45,10 @@ export default function StatsSection() {
         totalUsers: publicStats.total_active_users || 0,
         totalViews: publicStats.total_views || 0,
       });
+      console.log('Stats loaded successfully');
     } catch (error) {
       console.error('Failed to load stats:', error);
+      console.error('Error details:', error);
       // Fallback to realistic placeholder values if API fails
       setStats({
         totalMemes: 511, // Based on browse memes page count
