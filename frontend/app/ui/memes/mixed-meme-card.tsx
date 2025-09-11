@@ -122,7 +122,6 @@ export default function MixedMemeCard({
       await apiClient.shareMixedMeme(meme.id, meme.source);
 
       // Create the new share message format
-      const shareUrl = meme.source === 'github' ? meme.githubMeme?.url : window.location.href;
       const imageUrl = meme.source === 'github' ? meme.githubMeme?.download_url : meme.image_url;
       const shareText = `Spread The Laughter
 Check out this awesome memes! 😂
@@ -134,14 +133,13 @@ ${imageUrl}
 
 Discover and explore memes from our community and have fun 
 
- ${window.location.origin}/ `;
+${window.location.origin}/`;
 
       // Try to use native sharing if available
       if (navigator.share) {
         await navigator.share({
-          title: `😂 ${meme.title} - Hilarious Meme!`,
+          title: 'Check out this awesome meme! 😂',
           text: shareText,
-          url: shareUrl,
         });
         success('📤 Shared!', 'Meme shared successfully!');
       } else {

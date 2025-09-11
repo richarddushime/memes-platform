@@ -619,17 +619,20 @@ def get_github_meme_likes(request, github_meme_id):
     })
 
 @api_view(['POST'])
-@permission_classes([permissions.IsAuthenticated])
+@permission_classes([permissions.AllowAny])
 def share_meme(request, meme_id):
-    """Share a meme"""
+    """Share a meme (works for both authenticated and anonymous users)"""
     meme = get_object_or_404(Meme, meme_id=meme_id)
     platform = request.data.get('platform', 'web')
     
-    # Create share record
+    # Create share record (user can be None for anonymous users)
     share = MemeShare.objects.create(
         meme=meme,
-        user=request.user,
-        platform=platform
+        user=request.user if request.user.is_authenticated else None,
+        platform=platform,
+        ip_address=request.META.get('REMOTE_ADDR'),
+        user_agent=request.META.get('HTTP_USER_AGENT', ''),
+        referrer=request.META.get('HTTP_REFERER', '')
     )
     
     # Record share in meme

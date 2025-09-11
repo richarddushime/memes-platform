@@ -298,7 +298,7 @@ class MemeShare(models.Model):
     
     share_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     meme = models.ForeignKey(Meme, on_delete=models.CASCADE, related_name='share_actions')
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='shared_memes')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='shared_memes', null=True, blank=True)
     platform = models.CharField(max_length=20, choices=SHARE_PLATFORMS)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
