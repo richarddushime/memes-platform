@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Meme } from '@/app/lib/api';
+import { Meme, MixedMeme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
 import { useAuth } from '@/app/lib/auth-provider';
-import MemeGrid from '@/app/ui/memes/meme-grid';
+import MixedMemeCard from '@/app/ui/memes/mixed-meme-card';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
@@ -16,6 +16,8 @@ export default function MyMemesPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const router = useRouter();
   const [memes, setMemes] = useState<Meme[]>([]);
+  const [mixedMemes, setMixedMemes] = useState<MixedMeme[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,6 +29,17 @@ export default function MyMemesPage() {
     }
   }, [isAuthenticated, authLoading, router]);
 
+  const convertToMixedMeme = (meme: Meme): MixedMeme => ({
+    id: meme.meme_id,
+    title: meme.title,
+    image_url: meme.image_url || '',
+    like_count: meme.like_count || 0,
+    is_liked_by_user: meme.is_liked_by_user || false,
+    source: 'local' as const,
+    created_at: meme.created_at,
+    created_by_username: meme.created_by_username || 'Unknown',
+  });
+
   const loadUserMemes = async () => {
     setIsLoading(true);
     setError('');
@@ -34,12 +47,30 @@ export default function MyMemesPage() {
     try {
       const userMemes = await apiClient.getUserMemes();
       setMemes(userMemes);
+      
+      // Convert to MixedMeme format
+      const convertedMemes = userMemes.map(convertToMixedMeme);
+      setMixedMemes(convertedMemes);
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to load your memes';
       setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    if (!query) {
+      setMixedMemes(memes.map(convertToMixedMeme));
+      return;
+    }
+    
+    const filtered = memes.filter(meme => 
+      meme.title.toLowerCase().includes(query.toLowerCase()) ||
+      (meme.description || '').toLowerCase().includes(query.toLowerCase())
+    );
+    setMixedMemes(filtered.map(convertToMixedMeme));
   };
 
   if (authLoading) {
@@ -126,8 +157,28 @@ export default function MyMemesPage() {
           </div>
         )}
 
+        {/* Search Bar */}
+        {memes.length > 0 && (
+          <div className="mb-6">
+            <div className="relative max-w-md">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder="Search your memes..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900"
+              />
+            </div>
+          </div>
+        )}
+
         {/* Memes Grid */}
-        {memes.length === 0 && !isLoading ? (
+        {mixedMemes.length === 0 && !isLoading ? (
           <div className="text-center py-12">
             <PhotoIcon className="mx-auto h-24 w-24 text-gray-400 mb-4" />
             <h3 className="text-xl font-medium text-gray-900 mb-2">No memes yet</h3>
@@ -143,25 +194,16 @@ export default function MyMemesPage() {
             </Link>
           </div>
         ) : (
-          <MemeGrid
-            memes={memes}
-            isLoading={isLoading}
-            emptyMessage="You haven&apos;t created any memes yet."
-            searchable={true}
-            onSearch={(query) => {
-              // Filter memes locally by title or description
-              if (!query) {
-                loadUserMemes();
-                return;
-              }
-              
-              const filtered = memes.filter(meme => 
-                meme.title.toLowerCase().includes(query.toLowerCase()) ||
-                (meme.description || '').toLowerCase().includes(query.toLowerCase())
-              );
-              setMemes(filtered);
-            }}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {mixedMemes.map((meme, index) => (
+              <MixedMemeCard
+                key={meme.id || `meme-${index}`}
+                meme={meme}
+                showActions={true}
+                size="medium"
+              />
+            ))}
+          </div>
         )}
       </main>
 
