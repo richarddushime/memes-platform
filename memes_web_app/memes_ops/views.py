@@ -95,6 +95,38 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
 
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
+def test_user_permissions(request):
+    """Test endpoint to check user permissions"""
+    try:
+        user = request.user
+        return Response({
+            'success': True,
+            'user_info': {
+                'user_id': str(user.user_id),
+                'username': user.username,
+                'email': user.email,
+                'is_staff': user.is_staff,
+                'is_superuser': user.is_superuser,
+                'is_active': user.is_active,
+                'is_authenticated': user.is_authenticated,
+            },
+            'permissions': {
+                'can_delete_memes': user.is_staff or user.is_superuser,
+                'can_edit_memes': user.is_staff or user.is_superuser,
+                'can_approve_memes': user.is_staff or user.is_superuser,
+            }
+        })
+        
+    except Exception as e:
+        import traceback
+        return Response({
+            'success': False,
+            'error': str(e),
+            'traceback': traceback.format_exc()
+        }, status=500)
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
 def test_media_files(request):
     """Test endpoint to check media file availability"""
     try:
