@@ -76,6 +76,7 @@ if settings.DEBUG:
 urlpatterns += [
     # Health check endpoint for Railway
     path('health/', health_check, name='health_check'),
+    path('api/health/', health_check, name='api_health_check'),
     
     # Media serving
     path('media/<path:path>', serve_media, name='serve_media'),

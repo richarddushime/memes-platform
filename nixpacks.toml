@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ["python39", "pip"]
+
+[phases.install]
+cmds = ["pip install -r memes_web_app/requirements.txt"]
+
+[phases.build]
+cmds = ["cd memes_web_app && python manage.py collectstatic --noinput"]
+
+[start]
+cmd = "cd memes_web_app && python manage.py migrate && python manage.py seed_data && gunicorn memes_web_app.wsgi:application --bind 0.0.0.0:$PORT --workers 3 --timeout 120"

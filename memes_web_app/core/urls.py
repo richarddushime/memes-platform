@@ -65,4 +65,7 @@ urlpatterns = [
     
     # Debug endpoints
     path('debug/memes/', views.debug_memes, name='debug_memes'),
+    
+    # Data seeding endpoint
+    path('seed-data/', views.seed_initial_data, name='seed_initial_data'),
 ]
