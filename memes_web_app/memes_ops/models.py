@@ -106,30 +106,26 @@ class Meme(models.Model):
         if self.status == 'PUBLISHED' and not self.published_at:
             self.published_at = timezone.now()
         
-        # Calculate image hash for duplicate detection
-        if self.image and not self.image_hash:
+        # Save the model first
+        super().save(*args, **kwargs)
+        
+        # Calculate image hash after the file is saved (for new uploads only)
+        if self.image and not self.image_hash and hasattr(self.image, 'file') and self.image.file:
             try:
                 import hashlib
-                # Read image file and calculate SHA256 hash
-                # Check if file is still open/accessible
-                if hasattr(self.image, 'file') and hasattr(self.image.file, 'closed') and not self.image.file.closed:
+                # Calculate hash from the saved file
+                try:
                     with self.image.open('rb') as f:
                         image_content = f.read()
                         self.image_hash = hashlib.sha256(image_content).hexdigest()
-                else:
-                    # If file is closed, try to reopen it
-                    try:
-                        with self.image.open('rb') as f:
-                            image_content = f.read()
-                            self.image_hash = hashlib.sha256(image_content).hexdigest()
-                    except (ValueError, OSError):
-                        # If we can't read the file, skip hash calculation
-                        print(f"Could not read image file for hash calculation")
+                        # Update the hash without triggering another save
+                        Meme.objects.filter(pk=self.pk).update(image_hash=self.image_hash)
+                except (ValueError, OSError, AttributeError) as e:
+                    # If we can't read the file, skip hash calculation
+                    print(f"Could not read image file for hash calculation: {e}")
             except Exception as e:
                 # If hash calculation fails, continue without it
                 print(f"Failed to calculate image hash: {e}")
-        
-        super().save(*args, **kwargs)
     
     def get_image_url(self):
         """Return the appropriate image URL"""
