@@ -93,7 +93,7 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 @permission_classes([permissions.IsAuthenticated])
 def test_admin_operation(request):
     """Test endpoint to test admin operations"""
