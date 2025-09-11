@@ -13,7 +13,7 @@ interface RateLimitInfo {
   limit: number;
   remaining: number;
   reset: number;
-  timestamp: number;
+  timestamp?: number;
 }
 
 export default function CacheManager() {
