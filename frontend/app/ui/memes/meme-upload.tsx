@@ -146,9 +146,6 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    console.log('Starting meme upload process...');
-    console.log('Authentication status:', isAuthenticated);
-    
     if (!isAuthenticated) {
       setError('You must be logged in to upload memes');
       return;
@@ -168,7 +165,6 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
     setError('');
 
     try {
-      console.log('Creating FormData...');
       const uploadData = new FormData();
       uploadData.append('title', formData.title);
       uploadData.append('description', formData.description);
@@ -182,28 +178,22 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       }
 
       if (selectedFile) {
-        console.log('Adding file to FormData:', selectedFile.name);
         uploadData.append('image', selectedFile);
       }
 
       if (selectedTemplate) {
-        console.log('Adding template to FormData:', selectedTemplate);
         uploadData.append('template_id', selectedTemplate);
       }
 
-      console.log('Calling apiClient.createMeme...');
       const newMeme = await apiClient.createMeme(uploadData);
-      console.log('Meme created successfully:', newMeme);
       
       // Meme created successfully
       onSuccess?.(newMeme.meme_id);
     } catch (error: unknown) {
-      console.error('Meme upload failed:', error);
       let errorMessage = 'Failed to upload meme';
       
       // Handle specific error cases
       if (error instanceof Error && error.message) {
-        console.error('Error message:', error.message);
         if (error.message.includes('already exists on the platform')) {
           errorMessage = error.message;
         } else if (error.message.includes('already uploaded a meme with the title')) {
