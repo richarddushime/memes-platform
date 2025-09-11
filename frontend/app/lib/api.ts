@@ -211,17 +211,21 @@ class ApiClient {
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl;
-    // Try to get token from localStorage if available
+    // Try to get token from localStorage first, then sessionStorage
     if (typeof window !== 'undefined') {
-      this.accessToken = localStorage.getItem('access_token');
+      this.accessToken = localStorage.getItem('access_token') || sessionStorage.getItem('access_token');
     }
   }
 
   // Set authentication token
-  setToken(token: string) {
+  setToken(token: string, rememberMe: boolean = true) {
     this.accessToken = token;
     if (typeof window !== 'undefined') {
-      localStorage.setItem('access_token', token);
+      if (rememberMe) {
+        localStorage.setItem('access_token', token);
+      } else {
+        sessionStorage.setItem('access_token', token);
+      }
     }
   }
 
@@ -231,6 +235,8 @@ class ApiClient {
     if (typeof window !== 'undefined') {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
+      sessionStorage.removeItem('access_token');
+      sessionStorage.removeItem('refresh_token');
     }
   }
 
@@ -325,15 +331,19 @@ class ApiClient {
   }
 
   // Authentication methods
-  async login(credentials: LoginCredentials): Promise<{ message: string; user: User; tokens: AuthTokens }> {
+  async login(credentials: LoginCredentials, rememberMe: boolean = true): Promise<{ message: string; user: User; tokens: AuthTokens }> {
     const response = await this.request<{ message: string; user: User; tokens: AuthTokens }>('/auth/login/', {
       method: 'POST',
       body: JSON.stringify(credentials),
     });
     
-    this.setToken(response.tokens.access);
+    this.setToken(response.tokens.access, rememberMe);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('refresh_token', response.tokens.refresh);
+      if (rememberMe) {
+        localStorage.setItem('refresh_token', response.tokens.refresh);
+      } else {
+        sessionStorage.setItem('refresh_token', response.tokens.refresh);
+      }
     }
     
     return response;
@@ -1056,6 +1066,15 @@ class ApiClient {
     if (source === 'local') {
       // For local memes, we could implement a boost feature
       // For now, just like the meme 10 times
+      // First check if already liked, if so, unlike first, then like 10 times
+      try {
+        // Try to unlike first (this will fail silently if not liked)
+        await this.unlikeMeme(memeId);
+      } catch {
+        // Ignore error if meme wasn't liked
+      }
+      
+      // Now like 10 times
       for (let i = 0; i < 10; i++) {
         await this.likeMeme(memeId);
       }

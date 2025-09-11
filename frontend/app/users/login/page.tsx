@@ -19,6 +19,7 @@ function LoginForm() {
     password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
 
   // Get redirect URL from query parameters
@@ -29,7 +30,7 @@ function LoginForm() {
     setError('');
 
     try {
-      await login(formData);
+      await login(formData, rememberMe);
       success('Login successful!', 'Welcome back to Laugh-It-Out!');
       router.push(redirectTo);
     } catch (error) {
@@ -133,6 +134,8 @@ function LoginForm() {
                   id="remember-me"
                   name="remember-me"
                   type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
                   className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
                 />
                 <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
