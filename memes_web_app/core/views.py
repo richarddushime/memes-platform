@@ -312,12 +312,21 @@ def search_users(request):
 @permission_classes([permissions.AllowAny])
 def app_stats(request):
     """Return application statistics"""
-    # Example stats - customize with your actual metrics
+    from memes_ops.models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike, MemeView
+    
+    # Calculate actual stats from the database
+    total_memes = Meme.objects.filter(status='PUBLISHED', is_approved=True).count()
+    total_likes = MemeLike.objects.count() + AnonymousMemeLike.objects.count() + GitHubMemeLike.objects.count()
+    total_users = User.objects.filter(is_active=True).count()
+    total_views = MemeView.objects.count()
+    
     stats = {
-        'total_users': User.objects.count(),
+        'total_memes_created': total_memes,
+        'total_likes_given': total_likes,
+        'total_active_users': total_users,
+        'total_views': total_views,
         'total_templates': Template.objects.filter(is_active=True).count(),
         'total_contributions': Contribution.objects.filter(is_approved=True).count(),
-        'memes_created_today': 0,  # Would come from Meme model
         'popular_categories': list(
             TemplateCategory.objects.annotate(
                 template_count=Count('template')

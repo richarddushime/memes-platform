@@ -38,10 +38,10 @@ export default function StatsSection() {
       const publicStats = await apiClient.getPublicStats();
       
       setStats({
-        totalMemes: publicStats.total_memes_created,
-        totalLikes: publicStats.total_likes_given,
-        totalUsers: publicStats.total_active_users,
-        totalViews: publicStats.total_views,
+        totalMemes: publicStats.total_memes_created || 0,
+        totalLikes: publicStats.total_likes_given || 0,
+        totalUsers: publicStats.total_active_users || 0,
+        totalViews: publicStats.total_views || 0,
       });
     } catch (error) {
       console.error('Failed to load stats:', error);

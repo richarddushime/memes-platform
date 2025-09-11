@@ -1322,7 +1322,7 @@ class ApiClient {
   // Public: Get platform statistics (accessible to everyone)
   async getPublicStats(): Promise<any> {
     try {
-      const response = await this.request<any>('/stats/public/', {
+      const response = await this.request<any>('/stats/overview/', {
         method: 'GET',
       });
       
