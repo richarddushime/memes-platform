@@ -93,24 +93,6 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
-@swagger_auto_schema(
-    method='post',
-    manual_parameters=[
-        openapi.Parameter(
-            'meme_id',
-            openapi.IN_PATH,
-            description='UUID of the meme to like',
-            type=openapi.TYPE_STRING,
-            format=openapi.FORMAT_UUID,
-            required=True
-        )
-    ],
-    responses={
-        201: openapi.Response(description='Meme liked successfully'),
-        400: openapi.Response(description='Already liked or bad request'),
-        404: openapi.Response(description='Meme not found'),
-    }
-)
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def test_image_urls(request):
