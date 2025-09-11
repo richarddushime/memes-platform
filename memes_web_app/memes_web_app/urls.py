@@ -69,17 +69,17 @@ schema_view = get_schema_view(
 # Initialize urlpatterns
 urlpatterns = []
 
-# Serve media files FIRST (before any other patterns)
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Serve media files in both development and production
+# In production, Railway serves static files, but we need to handle media files
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 urlpatterns += [
     # Health check endpoint for Railway
     path('health/', health_check, name='health_check'),
     path('api/health/', health_check, name='api_health_check'),
     
-    # Media serving
-    path('media/<path:path>', serve_media, name='serve_media'),
+    # Media serving (handled by Django static serving above)
+    # path('media/<path:path>', serve_media, name='serve_media'),
     
 
     

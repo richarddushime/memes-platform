@@ -115,8 +115,8 @@ class Meme(models.Model):
         if self.image:
             from django.conf import settings
             if settings.DEBUG:
-                # Use relative URL for development to work with any frontend port
-                return self.image.url
+                # In development, use the Django server URL for media files
+                return f"http://localhost:8000{self.image.url}"
             else:
                 # In production, return absolute URL
                 # Use the Railway public domain for media files

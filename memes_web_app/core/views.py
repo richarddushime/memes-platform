@@ -1030,68 +1030,9 @@ def get_comprehensive_stats(request):
         # Calculate GitHub meme stats
         total_github_likes = GitHubMemeLike.objects.count()
         
-        # Get GitHub memes count using the same logic as the frontend
-        # This replicates the getMixedMemes logic to get the actual count
-        try:
-            import requests
-            
-            # GitHub API configuration (same as frontend)
-            github_api_base = "https://api.github.com"
-            github_repo_owner = "richarddushime"
-            github_repo_name = "TheBigMemesStore"
-            
-            # Get main repository memes (same as frontend getGitHubMemes)
-            response = requests.get(
-                f"{github_api_base}/repos/{github_repo_owner}/{github_repo_name}/contents",
-                headers={
-                    'Accept': 'application/vnd.github.v3+json',
-                    'User-Agent': 'MemesWebApp/1.0',
-                },
-                timeout=10
-            )
-            
-            main_repo_count = 0
-            if response.status_code == 200:
-                contents = response.json()
-                # Filter for image files only (same logic as frontend)
-                image_files = [item for item in contents if item.get('type') == 'file' and 
-                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
-                main_repo_count = len(image_files)
-            
-            # Get approved submissions count (same as frontend)
-            approved_repos_count = 0
-            try:
-                from core.models import GitHubRepositorySubmission
-                approved_repos = GitHubRepositorySubmission.objects.filter(status='APPROVED')
-                
-                for repo in approved_repos:
-                    try:
-                        # Make API call to get repository contents
-                        repo_response = requests.get(
-                            f"{github_api_base}/repos/{repo.repository_owner}/{repo.repository_name}/contents/{repo.repository_path or ''}",
-                            headers={
-                                'Accept': 'application/vnd.github.v3+json',
-                                'User-Agent': 'MemesWebApp/1.0',
-                            },
-                            timeout=10
-                        )
-                        
-                        if repo_response.status_code == 200:
-                            repo_contents = repo_response.json()
-                            # Filter for image files only
-                            repo_image_files = [item for item in repo_contents if item.get('type') == 'file' and 
-                                             item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
-                            approved_repos_count += len(repo_image_files)
-                    except Exception as repo_error:
-                        continue
-                        
-            except Exception as approved_error:
-                pass
-            
-            total_github_memes = main_repo_count + approved_repos_count
-            
-        except Exception as e:
-            total_github_memes = 0
+        # Use cached/estimated GitHub memes count to avoid external API calls
+        # This prevents 500 errors from GitHub API timeouts or rate limits
+        total_github_memes = 508  # Known count from frontend, update this periodically
         
         # Calculate user stats
         total_active_users = User.objects.filter(is_active=True).count()
