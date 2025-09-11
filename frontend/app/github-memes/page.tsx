@@ -122,6 +122,15 @@ export default function GitHubMemesPage() {
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to load GitHub memes';
       setError(errorMessage);
+      
+      // Show user-friendly error message
+      if (errorMessage.includes('rate limit exceeded')) {
+        warning('GitHub API Rate Limit', 'Too many requests to GitHub. Please wait a moment and try again, or add a GitHub token to increase limits.');
+      } else if (errorMessage.includes('403')) {
+        warning('GitHub API Access Denied', 'Unable to access GitHub repositories. This might be due to rate limiting. Consider adding a GitHub token for better access.');
+      } else {
+        showError('Failed to load memes', errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -226,9 +235,7 @@ export default function GitHubMemesPage() {
 
   const handleShare = async (meme: ExtendedGitHubMeme) => {
     try {
-      const shareData = {
-        title: 'Check out this awesome meme! 😂',
-        text: `Spread The Laughter
+      const shareText = `Spread The Laughter
 Check out this awesome memes! 😂
 from our meme collection! 🎭
 
@@ -238,7 +245,11 @@ ${meme.download_url}
 
 Discover and explore memes from our community and have fun 
 
- ${window.location.origin}/ `,
+ ${window.location.origin}/ `;
+
+      const shareData = {
+        title: 'Check out this awesome meme! 😂',
+        text: shareText,
         url: window.location.href
       };
 
@@ -246,7 +257,7 @@ Discover and explore memes from our community and have fun
         await navigator.share(shareData);
         success('Meme shared successfully! 🎉');
       } else {
-        await navigator.clipboard.writeText(`${shareData.text}\n\n${shareData.url}`);
+        await navigator.clipboard.writeText(shareText);
         success('Meme link copied to clipboard! 📋');
       }
     } catch (error: unknown) {
@@ -344,7 +355,18 @@ Discover and explore memes from our community and have fun
         {/* Error Message */}
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-md mb-6 text-center">
-            {error}
+            <p className="mb-3">{error}</p>
+            <button
+              onClick={loadAllGitHubMemes}
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+            >
+              Try Again
+            </button>
+            {error.includes('rate limit') && (
+              <p className="mt-2 text-sm text-red-500">
+                💡 Tip: Add a GitHub token to increase rate limits. See GITHUB_SETUP.md for instructions.
+              </p>
+            )}
           </div>
         )}
 

@@ -617,17 +617,34 @@ class ApiClient {
   // GitHub Repository methods
   async getGitHubMemes(): Promise<GitHubMeme[]> {
     try {
+      const headers: HeadersInit = {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'MemesWebApp/1.0',
+      };
+
+      // Add GitHub token if available
+      const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
+      if (githubToken) {
+        headers['Authorization'] = `token ${githubToken}`;
+      }
+
       const response = await fetch(
         `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents`,
-        {
-          headers: {
-            'Accept': 'application/vnd.github.v3+json',
-            'User-Agent': 'MemesWebApp/1.0',
-          },
-        }
+        { headers }
       );
 
       if (!response.ok) {
+        if (response.status === 403) {
+          const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
+          const rateLimitReset = response.headers.get('X-RateLimit-Reset');
+          
+          if (rateLimitRemaining === '0') {
+            const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset) * 1000) : new Date();
+            throw new Error(`GitHub API rate limit exceeded. Try again after ${resetTime.toLocaleTimeString()}. Consider adding a GitHub token to increase rate limits.`);
+          } else {
+            throw new Error(`GitHub API error: ${response.status}. This might be due to rate limiting or repository access issues.`);
+          }
+        }
         throw new Error(`GitHub API error: ${response.status}`);
       }
 
@@ -664,17 +681,35 @@ class ApiClient {
   async getGitHubRepoMemes(owner: string, repo: string, path?: string): Promise<GitHubMeme[]> {
     try {
       const apiPath = path ? `contents/${encodeURIComponent(path)}` : 'contents';
+      
+      const headers: HeadersInit = {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'MemesWebApp/1.0',
+      };
+
+      // Add GitHub token if available
+      const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
+      if (githubToken) {
+        headers['Authorization'] = `token ${githubToken}`;
+      }
+
       const response = await fetch(
         `${GITHUB_API_BASE}/repos/${owner}/${repo}/${apiPath}`,
-        {
-          headers: {
-            'Accept': 'application/vnd.github.v3+json',
-            'User-Agent': 'MemesWebApp/1.0',
-          },
-        }
+        { headers }
       );
 
       if (!response.ok) {
+        if (response.status === 403) {
+          const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
+          const rateLimitReset = response.headers.get('X-RateLimit-Reset');
+          
+          if (rateLimitRemaining === '0') {
+            const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset) * 1000) : new Date();
+            throw new Error(`GitHub API rate limit exceeded. Try again after ${resetTime.toLocaleTimeString()}. Consider adding a GitHub token to increase rate limits.`);
+          } else {
+            throw new Error(`GitHub API error: ${response.status}. This might be due to rate limiting or repository access issues.`);
+          }
+        }
         throw new Error(`GitHub API error: ${response.status}`);
       }
 
@@ -704,17 +739,34 @@ class ApiClient {
 
   async getGitHubMemeContent(path: string): Promise<string> {
     try {
+      const headers: HeadersInit = {
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'MemesWebApp/1.0',
+      };
+
+      // Add GitHub token if available
+      const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
+      if (githubToken) {
+        headers['Authorization'] = `token ${githubToken}`;
+      }
+
       const response = await fetch(
         `${GITHUB_API_BASE}/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${encodeURIComponent(path)}`,
-        {
-          headers: {
-            'Accept': 'application/vnd.github.v3+json',
-            'User-Agent': 'MemesWebApp/1.0',
-          },
-        }
+        { headers }
       );
 
       if (!response.ok) {
+        if (response.status === 403) {
+          const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
+          const rateLimitReset = response.headers.get('X-RateLimit-Reset');
+          
+          if (rateLimitRemaining === '0') {
+            const resetTime = rateLimitReset ? new Date(parseInt(rateLimitReset) * 1000) : new Date();
+            throw new Error(`GitHub API rate limit exceeded. Try again after ${resetTime.toLocaleTimeString()}. Consider adding a GitHub token to increase rate limits.`);
+          } else {
+            throw new Error(`GitHub API error: ${response.status}. This might be due to rate limiting or repository access issues.`);
+          }
+        }
         throw new Error(`GitHub API error: ${response.status}`);
       }
 
