@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { MixedMeme } from '@/app/lib/api';
-import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ArrowDownTrayIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
 import { apiClient } from '@/app/lib/api';
 import { useToastHelpers } from '@/app/ui/common/toast';
@@ -32,14 +33,7 @@ export default function MemeGalleryModal({
 
   const currentMeme = memes[currentIndex];
 
-  // Fetch like status when modal opens or current meme changes
-  useEffect(() => {
-    if (isOpen && currentMeme) {
-      fetchLikeStatus();
-    }
-  }, [isOpen, currentIndex, currentMeme]);
-
-  const fetchLikeStatus = async () => {
+  const fetchLikeStatus = useCallback(async () => {
     if (!currentMeme) return;
     
     try {
@@ -61,7 +55,14 @@ export default function MemeGalleryModal({
       setLikeCount(currentMeme.like_count || 0);
       setIsLiked(currentMeme.is_liked_by_user || false);
     }
-  };
+  }, [currentMeme]);
+
+  // Fetch like status when modal opens or current meme changes
+  useEffect(() => {
+    if (isOpen && currentMeme) {
+      fetchLikeStatus();
+    }
+  }, [isOpen, currentIndex, currentMeme, fetchLikeStatus]);
 
   useEffect(() => {
     if (isOpen) {
@@ -112,15 +113,23 @@ export default function MemeGalleryModal({
         await apiClient.unlikeMixedMeme(currentMeme.id, currentMeme.source);
         success('💔 Unliked', 'Removed your like from this meme.');
       } else {
-        await apiClient.likeMixedMeme(currentMeme.id, currentMeme.source, currentMeme);
+        await apiClient.likeMixedMeme(currentMeme.id, currentMeme.source, {
+          meme_id: currentMeme.id,
+          title: currentMeme.title,
+          description: '',
+          image_url: currentMeme.image_url,
+          like_count: currentMeme.like_count || 0,
+          is_liked_by_user: currentMeme.is_liked_by_user || false,
+        });
         success('❤️ Liked!', 'Added your like to this meme!');
       }
       
       // Refresh like status after operation
       await fetchLikeStatus();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to like/unlike meme:', err);
-      error('Like Failed', err.message || 'Failed to like/unlike meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to like/unlike meme. Please try again.';
+      error('Like Failed', errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -128,40 +137,40 @@ export default function MemeGalleryModal({
 
   const handleShare = async () => {
     if (!currentMeme) return;
-    
+
     try {
       await apiClient.shareMixedMeme(currentMeme.id, currentMeme.source);
-      
-      // Create fun share messages
-      const funMessages = [
-        `😂 This meme is absolutely hilarious! Check it out: ${currentMeme.title}`,
-        `🤣 Can't stop laughing at this one! ${currentMeme.title} is pure gold!`,
-        `😆 This meme made my day! You gotta see ${currentMeme.title}`,
-        `😂😂😂 This is too good not to share! ${currentMeme.title}`,
-        `🤣 ROFL! This meme ${currentMeme.title} is comedy gold!`,
-        `😄 This meme ${currentMeme.title} is going viral! Don't miss out!`,
-        `😂 Pure comedy! ${currentMeme.title} had me in stitches!`,
-        `🤣 This meme ${currentMeme.title} is the funniest thing I've seen today!`
-      ];
-      
-      const randomMessage = funMessages[Math.floor(Math.random() * funMessages.length)];
+
+      // Create the new share message format
       const shareUrl = currentMeme.source === 'github' ? currentMeme.githubMeme?.url : window.location.href;
-      const fullShareText = `${randomMessage}\n\n${shareUrl}`;
-      
+      const imageUrl = currentMeme.source === 'github' ? currentMeme.githubMeme?.download_url : currentMeme.image_url;
+      const shareText = `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${imageUrl}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `;
+
       if (navigator.share) {
         await navigator.share({
           title: `😂 ${currentMeme.title} - Hilarious Meme!`,
-          text: fullShareText,
+          text: shareText,
           url: shareUrl,
         });
         success('📤 Shared!', 'Meme shared successfully!');
       } else {
-        await navigator.clipboard.writeText(fullShareText);
+        await navigator.clipboard.writeText(shareText);
         success('📋 Copied!', 'Meme link copied to clipboard!');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to share meme:', err);
-      error('Share Failed', err.message || 'Failed to share meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to share meme. Please try again.';
+      error('Share Failed', errorMessage);
     }
   };
 
@@ -170,19 +179,27 @@ export default function MemeGalleryModal({
     
     setIsLoading(true);
     try {
-      await apiClient.boostMixedMeme(currentMeme.id, currentMeme.source, currentMeme);
+      await apiClient.boostMixedMeme(currentMeme.id, currentMeme.source, {
+        meme_id: currentMeme.id,
+        title: currentMeme.title,
+        description: '',
+        image_url: currentMeme.image_url,
+        like_count: currentMeme.like_count || 0,
+        is_liked_by_user: currentMeme.is_liked_by_user || false,
+      });
       success('🚀 Boosted!', 'Added 10 likes to this meme!');
       
       // Refresh like status after operation
       await fetchLikeStatus();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to boost meme:', err);
       
       // Check if it's already liked/boosted
-      if (err.message?.includes('already liked or boosted')) {
+      if (err instanceof Error && err.message?.includes('already liked or boosted')) {
         warning('Already Boosted!', 'You have already liked or boosted this meme.');
       } else {
-        error('Boost Failed', err.message || 'Failed to boost meme. Please try again.');
+        const errorMessage = err instanceof Error ? err.message : 'Failed to boost meme. Please try again.';
+        error('Boost Failed', errorMessage);
       }
     } finally {
       setIsLoading(false);
@@ -199,13 +216,14 @@ export default function MemeGalleryModal({
       
       await apiClient.downloadMeme(currentMeme.image_url, filename);
       success('📥 Downloaded!', 'Meme downloaded successfully!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to download meme:', err);
-      error('Download Failed', err.message || 'Failed to download meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to download meme. Please try again.';
+      error('Download Failed', errorMessage);
     }
   };
 
-  const handleKeyDown = (e: KeyboardEvent) => {
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (!isOpen) return;
     
     switch (e.key) {
@@ -219,12 +237,12 @@ export default function MemeGalleryModal({
         handleNext();
         break;
     }
-  };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, handleKeyDown]);
 
   if (!isOpen || !currentMeme) return null;
 
@@ -313,9 +331,11 @@ export default function MemeGalleryModal({
           onTouchEnd={handleTouchEnd}
         >
           {currentMeme.image_url && currentMeme.image_url.trim() !== '' ? (
-            <img
+            <Image
               src={currentMeme.image_url}
               alt={currentMeme.title}
+              width={800}
+              height={600}
               className="max-w-full max-h-[80vh] object-contain rounded-lg"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;

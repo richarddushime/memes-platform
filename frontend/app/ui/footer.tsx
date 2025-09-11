@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { HeartIcon, SparklesIcon } from "@heroicons/react/24/solid"
+import Image from "next/image"
+import { HeartIcon } from "@heroicons/react/24/solid"
 
 export default function Footer() {
   return (
@@ -9,15 +10,17 @@ export default function Footer() {
           {/* Brand Section */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
-              <img 
+              <Image 
                 src="/weblogo.png" 
                 alt="Memes Web App Logo" 
+                width={64}
+                height={64}
                 className="h-16 w-auto"
               />
               <span className="text-2xl font-bold text-gray-900">Laugh-It-Out</span>
             </div>
             <p className="text-gray-600 mb-4 max-w-md">
-              Bringing joy and laughter to your day with the best comedy content, jokes, and entertainment. Life's too
+              Bringing joy and laughter to your day with the best comedy content, jokes, and entertainment. Life&apos;s too
               short not to laugh!
             </p>
             <div className="flex items-center space-x-1 text-sm text-gray-600">
@@ -103,9 +106,11 @@ export default function Footer() {
               </Link>
             </div>
             <div className="flex items-center space-x-2">
-              <img 
+              <Image 
                 src="/weblogo.png" 
                 alt="Memes Web App Logo" 
+                width={40}
+                height={40}
                 className="h-10 w-auto"
               />
             </div>

@@ -7,7 +7,7 @@ import UserProfile from '@/app/ui/users/user-profile';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
 
 export default function ProfilePage() {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {

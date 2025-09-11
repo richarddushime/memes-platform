@@ -34,8 +34,9 @@ export default function MyMemesPage() {
     try {
       const userMemes = await apiClient.getUserMemes();
       setMemes(userMemes);
-    } catch (error: any) {
-      setError(error.message || 'Failed to load your memes');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load your memes';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -131,7 +132,7 @@ export default function MyMemesPage() {
             <PhotoIcon className="mx-auto h-24 w-24 text-gray-400 mb-4" />
             <h3 className="text-xl font-medium text-gray-900 mb-2">No memes yet</h3>
             <p className="text-gray-500 mb-6">
-              You haven't created any memes yet. Start creating and sharing your humor with the world!
+              You haven&apos;t created any memes yet. Start creating and sharing your humor with the world!
             </p>
             <Link
               href="/generator/create"
@@ -145,7 +146,7 @@ export default function MyMemesPage() {
           <MemeGrid
             memes={memes}
             isLoading={isLoading}
-            emptyMessage="You haven't created any memes yet."
+            emptyMessage="You haven&apos;t created any memes yet."
             searchable={true}
             onSearch={(query) => {
               // Filter memes locally by title or description

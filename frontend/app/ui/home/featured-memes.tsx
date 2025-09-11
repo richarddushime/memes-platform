@@ -72,9 +72,10 @@ export default function FeaturedMemes() {
       }
 
       setFeaturedMemes(combinedMemes.slice(0, 6));
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Featured Memes - Error:', error);
-      setError(error.message || 'Failed to load featured memes');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load featured memes';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -123,7 +124,7 @@ export default function FeaturedMemes() {
                   href="/memes/trending"
                   className="inline-flex items-center space-x-2 bg-indigo-600 text-white px-6 py-3 rounded-md font-medium hover:bg-indigo-700 transition-colors"
                 >
-                  <span>🔥 See What's Trending</span>
+                  <span>🔥 See What&apos;s Trending</span>
                   <ArrowRightIcon className="w-5 h-5" />
                 </Link>
                 <Link

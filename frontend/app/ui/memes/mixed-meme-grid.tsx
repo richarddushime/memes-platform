@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MixedMeme } from '@/app/lib/api';
 import MixedMemeCard from './mixed-meme-card';
 import MemeGalleryModal from './meme-gallery-modal';
@@ -38,7 +38,7 @@ export default function MixedMemeGrid({
     onSearch?.(query);
   };
 
-  const handleMemeUpdate = (memeId: string, isLiked: boolean) => {
+  const handleMemeUpdate = () => {
     // This could be used to update the parent component's state
     // For now, the individual MixedMemeCard handles its own state
   };

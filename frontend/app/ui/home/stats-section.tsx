@@ -97,7 +97,7 @@ export default function StatsSection() {
             Join Our Growing Community
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Be part of a vibrant community that's spreading laughter across the internet
+            Be part of a vibrant community that&apos;s spreading laughter across the internet
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export default function StatsSection() {
                 href="/memes/trending"
                 className="flex items-center space-x-2 bg-indigo-600 text-white px-6 py-3 rounded-md font-medium hover:bg-indigo-700 transition-colors"
               >
-                <span>See What's Trending</span>
+                <span>See What&apos;s Trending</span>
                 <ArrowRightIcon className="w-5 h-5" />
               </Link>
             </div>

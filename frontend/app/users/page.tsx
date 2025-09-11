@@ -24,8 +24,9 @@ export default function UsersPage() {
       // In a real implementation, you would call the API with filters
       const response = await apiClient.getUsers();
       setUsers(response.results);
-    } catch (error: any) {
-      setError(error.message || 'Failed to load users');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load users';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }

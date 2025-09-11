@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Image from 'next/image';
 import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient, Template } from '@/app/lib/api';
 import { isValidImageFile, formatFileSize } from '@/app/lib/utils';
 import { 
-  PhotoIcon, 
   XMarkIcon, 
   CloudArrowUpIcon,
   SparklesIcon,
@@ -129,7 +129,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       const results = await response.json();
       
       // Check if any result has the exact same title
-      const exactMatch = results.find((meme: any) => 
+      const exactMatch = results.find((meme: { title: string }) => 
         meme.title.toLowerCase() === title.toLowerCase()
       );
       
@@ -138,7 +138,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       } else {
         setTitleAvailability('available');
       }
-    } catch (error) {
+    } catch {
       setTitleAvailability(null);
     }
   };
@@ -188,11 +188,11 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
       const newMeme = await apiClient.createMeme(uploadData);
               // Meme created successfully
       onSuccess?.(newMeme.meme_id);
-    } catch (error: any) {
+    } catch (error: unknown) {
       let errorMessage = 'Failed to upload meme';
       
       // Handle specific error cases
-      if (error.message) {
+      if (error instanceof Error && error.message) {
         if (error.message.includes('already exists on the platform')) {
           errorMessage = error.message;
         } else if (error.message.includes('already uploaded a meme with the title')) {
@@ -279,9 +279,11 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
             </div>
           ) : (
             <div className="relative">
-              <img
+              <Image
                 src={previewUrl!}
                 alt="Preview"
+                width={400}
+                height={256}
                 className="w-full h-64 object-cover rounded-lg"
               />
               <button
@@ -385,7 +387,7 @@ export default function MemeUpload({ onSuccess, onCancel }: MemeUploadProps) {
           )}
           {!titleAvailability && formData.title && (
             <p className="mt-1 text-sm text-gray-500">
-              Choose a unique title that hasn't been used before.
+              Choose a unique title that hasn&apos;t been used before.
             </p>
           )}
         </div>

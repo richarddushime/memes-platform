@@ -47,14 +47,14 @@ export default function ContributePage() {
       // Submit to your API endpoint for GitHub repository submissions
       await apiClient.submitGitHubRepository(githubSubmission);
       setSubmitSuccess(true);
-    } catch (error: any) {
+    } catch (error: unknown) {
       let errorMessage = 'Failed to submit repository. Please try again.';
       
       // Handle specific error cases
-      if (error.status === 409) {
-        errorMessage = error.message || 'This repository has already been submitted for review.';
-      } else if (error.message) {
-        errorMessage = error.message;
+      if (error && typeof error === 'object' && 'status' in error && error.status === 409) {
+        errorMessage = (error as any).message || 'This repository has already been submitted for review.';
+      } else if (error && typeof error === 'object' && 'message' in error) {
+        errorMessage = (error as any).message;
       }
       
       setError(errorMessage);
@@ -330,7 +330,7 @@ export default function ContributePage() {
                     className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
                   />
                   <p className="text-sm text-gray-500 mt-1">
-                    We'll notify you when your repository is reviewed
+                    We&apos;ll notify you when your repository is reviewed
                   </p>
                 </div>
 
@@ -370,7 +370,7 @@ export default function ContributePage() {
               </div>
               
               <p className="text-gray-600 mb-6">
-                Ready to create and upload your memes? You'll be redirected to our meme creation tool where you can upload images and add text overlays.
+                Ready to create and upload your memes? You&apos;ll be redirected to our meme creation tool where you can upload images and add text overlays.
               </p>
 
               <div className="flex space-x-4">

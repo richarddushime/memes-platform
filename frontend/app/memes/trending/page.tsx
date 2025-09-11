@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Meme, MixedMeme } from '@/app/lib/api';
-import { apiClient } from '@/app/lib/api';
+import { useState, useEffect, useCallback } from 'react';
+import { apiClient, MixedMeme } from '@/app/lib/api';
 import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import { FireIcon } from '@heroicons/react/24/outline';
 
 export default function TrendingPage() {
-  const [trendingMemes, setTrendingMemes] = useState<any[]>([]);
-  const [popularMemes, setPopularMemes] = useState<any[]>([]);
+  const [trendingMemes, setTrendingMemes] = useState<MixedMeme[]>([]);
+  const [popularMemes, setPopularMemes] = useState<MixedMeme[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'trending' | 'popular'>('trending');
@@ -20,11 +19,7 @@ export default function TrendingPage() {
   const [popularHasMore, setPopularHasMore] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async (reset = true) => {
+  const loadData = useCallback(async (reset = true) => {
     if (reset) {
       setIsLoading(true);
       setTrendingPage(1);
@@ -35,8 +30,6 @@ export default function TrendingPage() {
     setError('');
 
     try {
-      const currentTrendingPage = reset ? 1 : trendingPage;
-      const currentPopularPage = reset ? 1 : popularPage;
 
       // Get trending and popular memes including GitHub memes
       const [trendingMemesData, popularMemesData] = await Promise.all([
@@ -62,13 +55,18 @@ export default function TrendingPage() {
           setPopularMemes(popularMemesData);
         }
       }
-    } catch (error: any) {
-      setError(error.message || 'Failed to load trending memes');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load trending memes';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  };
+  }, [trendingPage, popularPage, activeTab]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const currentMemes = activeTab === 'trending' ? trendingMemes : popularMemes;
   const currentHasMore = activeTab === 'trending' ? trendingHasMore : popularHasMore;

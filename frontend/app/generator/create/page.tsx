@@ -177,7 +177,7 @@ export default function CreatePage() {
             </button>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Create Your Meme</h1>
             <p className="text-gray-600">
-              Choose how you'd like to contribute to our meme collection
+              Choose how you&apos;d like to contribute to our meme collection
             </p>
           </div>
 
@@ -298,7 +298,7 @@ export default function CreatePage() {
                     className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 placeholder-gray-500"
                   />
                   <p className="text-sm text-gray-500 mt-1">
-                    We'll notify you when your repository is reviewed
+                    We&apos;ll notify you when your repository is reviewed
                   </p>
                 </div>
 

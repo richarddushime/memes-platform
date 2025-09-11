@@ -77,7 +77,7 @@ export default function HeroSection() {
             </div>
             <h3 className="text-lg font-semibold mb-2">Trending Content</h3>
             <p className="text-indigo-100">
-              Discover what's hot and trending in the meme community
+              Discover what&apos;s hot and trending in the meme community
             </p>
           </div>
           

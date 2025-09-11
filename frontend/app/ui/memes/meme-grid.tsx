@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Meme } from '@/app/lib/api';
 import MemeCard from './meme-card';
 import LoadingSpinner from '../common/loading-spinner';
@@ -35,10 +35,11 @@ export default function MemeGrid({
     onSearch?.(query);
   };
 
-  const handleMemeUpdate = (memeId: string, isLiked: boolean) => {
+  const handleMemeUpdate = () => {
     // This could be used to update the parent component's state
     // For now, the individual MemeCard handles its own state
   };
+
 
   if (isLoading && memes.length === 0) {
     return (

@@ -10,6 +10,27 @@ const GITHUB_REPO_OWNER = 'richarddushime';
 const GITHUB_REPO_NAME = 'TheBigMemesStore';
 
 // Types for API responses
+export interface TextOverlay {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  fontSize: number;
+  color: string;
+  fontFamily?: string;
+  fontWeight?: string;
+  textAlign?: 'left' | 'center' | 'right';
+}
+
+export interface MemeData {
+  meme_id: string;
+  title: string;
+  description?: string;
+  image_url: string;
+  like_count: number;
+  is_liked_by_user?: boolean;
+}
+
 export interface User {
   user_id: string;
   username: string;
@@ -45,7 +66,7 @@ export interface Meme {
   title: string;
   description?: string;
   image_url: string;
-  text_overlays?: any[];
+  text_overlays?: TextOverlay[];
   template?: Template;
   created_by?: User;
   created_by_username?: string;
@@ -160,7 +181,7 @@ export interface RegisterData {
 export interface ApiError {
   message: string;
   status: number;
-  details?: any;
+  details?: string | Record<string, unknown>;
 }
 
 export interface GitHubSubmission {
@@ -908,7 +929,7 @@ class ApiClient {
   }
 
   // Like/Unlike mixed meme
-  async likeMixedMeme(memeId: string, source: 'local' | 'github', memeData?: any): Promise<void> {
+  async likeMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<void> {
     if (source === 'local') {
       await this.likeMeme(memeId);
     } else {
@@ -916,9 +937,9 @@ class ApiClient {
       await this.request(`/github-memes/${memeId}/like/`, {
         method: 'POST',
         body: JSON.stringify({
-          title: memeData?.title || memeData?.name || 'GitHub Meme',
-          url: memeData?.image_url || memeData?.download_url || memeData?.githubMeme?.download_url || '',
-          repository_owner: memeData?.repository_owner || memeData?.githubMeme?.repository_owner || ''
+          title: memeData?.title || 'GitHub Meme',
+          url: memeData?.image_url || '',
+          repository_owner: ''
         }),
         headers: {
           'Content-Type': 'application/json',
@@ -938,7 +959,7 @@ class ApiClient {
     }
   }
 
-  async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: any): Promise<void> {
+  async boostMixedMeme(memeId: string, source: 'local' | 'github', memeData?: MemeData): Promise<void> {
     if (source === 'local') {
       // For local memes, we could implement a boost feature
       // For now, just like the meme 10 times
@@ -948,9 +969,9 @@ class ApiClient {
     } else {
       // For GitHub memes, use the boost endpoint
       // Handle both MixedMeme and ExtendedGitHubMeme data structures
-      const title = memeData?.title || memeData?.name || 'GitHub Meme';
-      const url = memeData?.image_url || memeData?.download_url || memeData?.githubMeme?.download_url || '';
-      const repository_owner = memeData?.repository_owner || memeData?.githubMeme?.repository_owner || '';
+      const title = memeData?.title || 'GitHub Meme';
+      const url = memeData?.image_url || '';
+      const repository_owner = '';
       
       await this.request(`/github-memes/${memeId}/boost/`, {
         method: 'POST',
@@ -1012,14 +1033,15 @@ class ApiClient {
       });
       
       return response;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to submit GitHub repository:', error);
       
       // Extract status and message from error response
-      if (error.response) {
+      if (error && typeof error === 'object' && 'response' in error) {
+        const errorResponse = error as { response: { status: number; data?: { message?: string } } };
         const errorData = {
-          status: error.response.status,
-          message: error.response.data?.message || error.message || 'Failed to submit repository'
+          status: errorResponse.response.status,
+          message: errorResponse.response.data?.message || (error instanceof Error ? error.message : 'Failed to submit repository')
         };
         throw errorData;
       }
@@ -1167,12 +1189,12 @@ class ApiClient {
     }
   }
 
-  async likeGitHubMeme(memeId: string, memeData?: any): Promise<void> {
+  async likeGitHubMeme(memeId: string, memeData?: MemeData): Promise<void> {
     try {
       const body = memeData ? {
-        title: memeData.title || memeData.name || 'GitHub Meme',
-        url: memeData.download_url || memeData.url || '',
-        repository_owner: memeData.repository_owner || ''
+        title: memeData.title || 'GitHub Meme',
+        url: memeData.image_url || '',
+        repository_owner: ''
       } : {};
       
       await this.request(`/github-memes/${memeId}/like/`, {

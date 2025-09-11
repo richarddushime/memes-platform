@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Meme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
-import { useAuth } from '@/app/lib/auth-provider';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import UserCard from '@/app/ui/users/user-card';
@@ -15,25 +15,20 @@ import {
   ShareIcon, 
   EyeIcon,
   ArrowDownTrayIcon,
-  UserIcon,
   CalendarIcon,
   TagIcon,
-  FolderIcon,
 } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { 
-  formatRelativeTime, 
   formatLargeNumber, 
   getCategoryColor, 
   copyToClipboard, 
-  generateShareUrl,
   formatDate,
 } from '@/app/lib/utils';
 
 export default function MemeDetailPage() {
   const params = useParams();
   const memeId = params.id as string;
-  const { isAuthenticated } = useAuth();
   
   const [meme, setMeme] = useState<Meme | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,13 +37,7 @@ export default function MemeDetailPage() {
   const [likeCount, setLikeCount] = useState(0);
   const [isLiking, setIsLiking] = useState(false);
 
-  useEffect(() => {
-    if (memeId && memeId !== 'undefined') {
-      loadMeme();
-    }
-  }, [memeId]);
-
-  const loadMeme = async () => {
+  const loadMeme = useCallback(async () => {
     if (!memeId || memeId === 'undefined') {
       setError('Invalid meme ID');
       setIsLoading(false);
@@ -66,12 +55,19 @@ export default function MemeDetailPage() {
       
       // Record view
       await apiClient.recordView(memeId);
-    } catch (error: any) {
-      setError(error.message || 'Failed to load meme');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load meme';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [memeId]);
+
+  useEffect(() => {
+    if (memeId && memeId !== 'undefined') {
+      loadMeme();
+    }
+  }, [memeId, loadMeme]);
 
   const handleLike = async () => {
     if (isLiking || !meme) return;
@@ -110,8 +106,18 @@ export default function MemeDetailPage() {
     
     try {
       await apiClient.shareMeme(meme.meme_id);
-      const shareUrl = generateShareUrl(meme.meme_id);
-      await copyToClipboard(shareUrl);
+      const shareText = `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${meme.image_url}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `;
+      await copyToClipboard(shareText);
       // You could add a toast notification here
     } catch (error) {
       console.error('Failed to share meme:', error);
@@ -187,9 +193,11 @@ export default function MemeDetailPage() {
             {/* Meme Image */}
             <div className="relative">
               {meme.image_url && meme.image_url.trim() !== '' ? (
-                <img
+                <Image
                   src={meme.image_url}
                   alt={meme.title}
+                  width={800}
+                  height={400}
                   className="w-full h-auto max-h-96 object-contain bg-gray-100"
                 />
               ) : (

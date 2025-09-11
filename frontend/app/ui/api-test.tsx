@@ -26,14 +26,15 @@ export default function ApiTest() {
       setUser(registerResponse.user);
       
       // Test login
-      const loginResponse = await apiClient.login({
+      await apiClient.login({
         email: registerData.email,
         password: registerData.password
       });
       setStatus('Login successful! User authenticated.');
       
-    } catch (err: any) {
-      setError(err.message || 'Connection failed');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Connection failed';
+      setError(errorMessage);
       setStatus('Failed');
     }
   };
@@ -43,8 +44,9 @@ export default function ApiTest() {
       setStatus('Fetching memes...');
       const memes = await apiClient.getMemes();
       setStatus(`Found ${memes.count} memes`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch memes');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch memes';
+      setError(errorMessage);
       setStatus('Failed');
     }
   };
@@ -54,8 +56,9 @@ export default function ApiTest() {
       setStatus('Fetching templates...');
       const templates = await apiClient.getTemplates();
       setStatus(`Found ${templates.count} templates`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch templates');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch templates';
+      setError(errorMessage);
       setStatus('Failed');
     }
   };

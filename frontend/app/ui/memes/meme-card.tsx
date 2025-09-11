@@ -2,19 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   HeartIcon, 
   ShareIcon, 
   EyeIcon,
   ArrowDownTrayIcon,
-  ChatBubbleLeftIcon,
-  UserIcon,
 } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import { Meme } from '@/app/lib/api';
-import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient } from '@/app/lib/api';
-import { formatRelativeTime, formatLargeNumber, getCategoryColor, copyToClipboard, generateShareUrl } from '@/app/lib/utils';
+import { formatLargeNumber, getCategoryColor, copyToClipboard, formatRelativeTime } from '@/app/lib/utils';
 
 interface MemeCardProps {
   meme: Meme;
@@ -29,7 +27,6 @@ export default function MemeCard({
   showActions = true, 
   size = 'medium' 
 }: MemeCardProps) {
-  const { isAuthenticated } = useAuth();
   const [isLiked, setIsLiked] = useState(meme.is_liked_by_user || false);
   const [likeCount, setLikeCount] = useState(meme.like_count || 0);
   const [isLiking, setIsLiking] = useState(false);
@@ -71,8 +68,18 @@ export default function MemeCard({
   const handleShare = async () => {
     try {
       await apiClient.shareMeme(meme.meme_id);
-      const shareUrl = generateShareUrl(meme.meme_id);
-      await copyToClipboard(shareUrl);
+      const shareText = `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${meme.image_url}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `;
+      await copyToClipboard(shareText);
       setShowShareMenu(false);
       // You could add a toast notification here
     } catch (error) {
@@ -110,9 +117,11 @@ export default function MemeCard({
       {/* Meme Image */}
       <div className={`relative ${imageSizeClasses[size]} bg-gray-100`}>
         <Link href={`/memes/${meme.meme_id || 'unknown'}`} onClick={handleView}>
-          <img
+          <Image
             src={meme.image_url || '/placeholder-meme.jpg'}
             alt={meme.title || 'Meme'}
+            width={300}
+            height={300}
             className="w-full h-full object-cover cursor-pointer hover:opacity-95 transition-opacity"
             loading="lazy"
           />
@@ -187,9 +196,11 @@ export default function MemeCard({
               className="flex items-center space-x-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
             >
               {meme.created_by.profile_image_url ? (
-                <img
+                <Image
                   src={meme.created_by.profile_image_url}
                   alt={meme.created_by.username}
+                  width={24}
+                  height={24}
                   className="w-6 h-6 rounded-full object-cover"
                 />
               ) : (
@@ -205,9 +216,11 @@ export default function MemeCard({
           ) : meme.created_by_username ? (
             <div className="flex items-center space-x-2 text-sm text-gray-600">
               {meme.created_by_profile_image ? (
-                <img
+                <Image
                   src={meme.created_by_profile_image}
                   alt={meme.created_by_username}
+                  width={24}
+                  height={24}
                   className="w-6 h-6 rounded-full object-cover"
                 />
               ) : (

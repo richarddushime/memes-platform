@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { User } from '@/app/lib/api';
 import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient } from '@/app/lib/api';
 import { 
-  UserIcon, 
   PencilIcon, 
   CheckIcon,
   XMarkIcon,
@@ -89,8 +89,9 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
       setUser(updatedUser);
       setIsEditing(false);
       await refreshUser(); // Update the global user state
-    } catch (error: any) {
-      setError(error.message || 'Failed to update profile');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update profile';
+      setError(errorMessage);
     } finally {
       setSaving(false);
     }
@@ -142,9 +143,11 @@ export default function UserProfile({ userId, isEditable = false }: UserProfileP
           {/* Profile Image */}
           <div className="relative">
             {user.profile_image_url ? (
-              <img
+              <Image
                 src={user.profile_image_url}
                 alt={user.username}
+                width={96}
+                height={96}
                 className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg"
               />
             ) : (

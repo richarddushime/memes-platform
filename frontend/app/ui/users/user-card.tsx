@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { User } from '@/app/lib/api';
 import { UserIcon } from '@heroicons/react/24/outline';
 import { formatLargeNumber } from '@/app/lib/utils';
@@ -59,9 +60,11 @@ export default function UserCard({ user, showStats = true, size = 'medium' }: Us
         <div className="flex items-center space-x-3">
           {/* Profile Image */}
           {user.profile_image_url ? (
-            <img
+            <Image
               src={user.profile_image_url}
               alt={user.username}
+              width={64}
+              height={64}
               className={`${classes.image} rounded-full object-cover`}
             />
           ) : (

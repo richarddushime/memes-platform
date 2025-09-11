@@ -54,7 +54,7 @@ function ResetPasswordForm() {
         setIsValidToken(false);
         showError('Invalid reset link', 'This password reset link has expired or is invalid.');
       }
-    } catch (error) {
+    } catch {
       setIsValidToken(false);
       showError('Network error', 'Unable to validate reset link. Please try again.');
     } finally {
@@ -121,7 +121,7 @@ function ResetPasswordForm() {
       } else {
         showError('Failed to reset password', data.message || 'Something went wrong. Please try again.');
       }
-    } catch (error) {
+    } catch {
       showError('Network error', 'Unable to reset password. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);

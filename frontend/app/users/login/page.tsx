@@ -166,7 +166,7 @@ function LoginForm() {
 
             <div className="text-center">
               <p className="text-sm text-gray-600">
-                Don't have an account?{' '}
+                Don&apos;t have an account?{' '}
                 <Link
                   href="/users/signup"
                   className="font-medium text-purple-600 hover:text-purple-500 transition-colors"

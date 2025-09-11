@@ -73,7 +73,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const register = async (userData: RegisterData) => {
     try {
       setIsLoading(true);
-      const newUser = await apiClient.register(userData);
+      await apiClient.register(userData);
       // After registration, automatically log in
       await login({ email: userData.email, password: userData.password });
     } catch (error) {

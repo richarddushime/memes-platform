@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useToastHelpers } from '@/app/ui/common/toast';
 
 export default function ForgotPasswordPage() {
-  const router = useRouter();
   const { success, error: showError } = useToastHelpers();
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,7 +54,7 @@ export default function ForgotPasswordPage() {
       } else {
         showError('Failed to send reset email', data.message || 'Something went wrong. Please try again.');
       }
-    } catch (error) {
+    } catch {
       showError('Network error', 'Unable to send reset email. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
@@ -77,7 +75,7 @@ export default function ForgotPasswordPage() {
             Forgot your password?
           </h2>
           <p className="mt-2 text-sm text-purple-100">
-            Enter your email address and we'll send you a link to reset your password.
+            Enter your email address and we&apos;ll send you a link to reset your password.
           </p>
         </div>
 

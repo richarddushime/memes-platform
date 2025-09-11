@@ -34,7 +34,7 @@ export default function VideosPage() {
             </h1>
             
             <p className="text-gray-600 mb-6">
-              We're working hard to bring you amazing video content. Stay tuned for updates!
+              We&apos;re working hard to bring you amazing video content. Stay tuned for updates!
             </p>
             
             <div className="space-y-4">

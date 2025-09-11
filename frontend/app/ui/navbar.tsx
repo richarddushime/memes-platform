@@ -3,7 +3,6 @@
 import {
   HomeIcon,
   InformationCircleIcon,
-  ShoppingBagIcon,
   SparklesIcon,
   EnvelopeIcon,
   Bars3Icon,
@@ -14,10 +13,10 @@ import {
   HeartIcon,
   PhotoIcon,
   UserGroupIcon,
-  CodeBracketIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline"
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import clsx from "clsx"
@@ -45,7 +44,7 @@ const authenticatedLinks = [
 export default function Navbar() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
-  const { user, isAuthenticated, isAdmin, logout, isLoading } = useAuth()
+  const { user, isAuthenticated, isAdmin, logout } = useAuth()
 
   const links = isAuthenticated ? authenticatedLinks : publicLinks
 
@@ -63,9 +62,11 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Brand/Logo */}
           <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
-            <img 
+            <Image 
               src="/weblogo.png" 
               alt="Logo" 
+              width={96}
+              height={96}
               className="h-24 w-auto"
             />
           </Link>
@@ -113,9 +114,11 @@ export default function Navbar() {
                     className="flex items-center space-x-2 text-sm font-medium text-gray-700 hover:text-gray-900"
                   >
                     {user?.profile_image_url ? (
-                      <img
+                      <Image
                         src={user.profile_image_url}
                         alt={user.username}
+                        width={32}
+                        height={32}
                         className="w-8 h-8 rounded-full object-cover"
                       />
                     ) : (

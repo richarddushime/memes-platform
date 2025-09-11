@@ -3,7 +3,6 @@ import Footer from "@/app/ui/footer"
 import FeaturedMemes from "@/app/ui/home/featured-memes"
 import HeroSection from "@/app/ui/home/hero-section"
 import StatsSection from "@/app/ui/home/stats-section"
-import ApiTest from "@/app/ui/api-test"
 
 export default function HomePage() {
   return (

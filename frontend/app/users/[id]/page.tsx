@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { User, Meme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
 import UserProfile from '@/app/ui/users/user-profile';
 import MemeGrid from '@/app/ui/memes/meme-grid';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
+import Navbar from '@/app/ui/navbar';
+import Footer from '@/app/ui/footer';
 
 export default function UserDetailPage() {
   const params = useParams();
@@ -18,13 +21,7 @@ export default function UserDetailPage() {
   const [isLoadingMemes, setIsLoadingMemes] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (userId) {
-      loadUserData();
-    }
-  }, [userId]);
-
-  const loadUserData = async () => {
+  const loadUserData = useCallback(async () => {
     setIsLoading(true);
     setError('');
 
@@ -41,14 +38,21 @@ export default function UserDetailPage() {
         meme.created_by?.user_id === userId
       );
       setUserMemes(userMemes);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error loading user data:', error);
-      setError(error.message || 'Failed to load user data');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load user data';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
       setIsLoadingMemes(false);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    if (userId) {
+      loadUserData();
+    }
+  }, [userId, loadUserData]);
 
   if (isLoading) {
     return (
@@ -78,9 +82,9 @@ export default function UserDetailPage() {
                   (error.includes('Network error') ? 
                     'Unable to load the user profile. Please check your internet connection and try again.' :
                     error.includes('HTTP error') ?
-                    'This user profile might be private or the user doesn\'t exist.' :
+                    'This user profile might be private or the user doesn&apos;t exist.' :
                     error) :
-                  'This user profile might be private, the user doesn\'t exist, or the profile has been deactivated.'
+                  'This user profile might be private, the user doesn&apos;t exist, or the profile has been deactivated.'
                 }
               </p>
             </div>
@@ -118,13 +122,13 @@ export default function UserDetailPage() {
         {/* User's Memes */}
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-6">
-            {user.username}'s Memes
+            {user.username}&apos;s Memes
           </h2>
           
           <MemeGrid
             memes={userMemes}
             isLoading={isLoadingMemes}
-            emptyMessage={`${user.username} hasn't created any public memes yet.`}
+            emptyMessage={`${user.username} hasn&apos;t created any public memes yet.`}
           />
         </div>
       </main>

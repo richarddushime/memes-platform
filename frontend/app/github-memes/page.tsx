@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { GitHubMeme, apiClient } from '@/app/lib/api';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import LoadingSpinner from '@/app/ui/common/loading-spinner';
-import { MagnifyingGlassIcon, PhotoIcon, HeartIcon, ShareIcon, RocketLaunchIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon, PhotoIcon, HeartIcon, RocketLaunchIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon } from '@heroicons/react/24/solid';
 import GitHubMemeGalleryModal from '@/app/ui/memes/github-meme-gallery-modal';
 import { useToastHelpers } from '@/app/ui/common/toast';
@@ -118,8 +119,8 @@ export default function GitHubMemesPage() {
       const sortedMemes = memesWithLikes.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
       setMemes(sortedMemes);
       setFilteredMemes(sortedMemes);
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to load GitHub memes';
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load GitHub memes';
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -130,10 +131,6 @@ export default function GitHubMemesPage() {
     setSearchQuery(e.target.value);
   };
 
-  const handleImageClick = (index: number) => {
-    setSelectedMemeIndex(index);
-    setGalleryModalOpen(true);
-  };
 
   const handleCloseGallery = () => {
     setGalleryModalOpen(false);
@@ -147,7 +144,7 @@ export default function GitHubMemesPage() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleLike = async (meme: ExtendedGitHubMeme, index: number) => {
+  const handleLike = async (meme: ExtendedGitHubMeme) => {
     const memeId = `github-${meme.sha}`;
     setLoadingStates(prev => ({ ...prev, [`like-${memeId}`]: true }));
 
@@ -165,7 +162,14 @@ export default function GitHubMemesPage() {
         });
         success('Meme unliked! 💔');
       } else {
-        await apiClient.likeGitHubMeme(memeId, meme);
+        await apiClient.likeGitHubMeme(memeId, {
+          meme_id: memeId,
+          title: meme.name,
+          description: '',
+          image_url: meme.download_url,
+          like_count: meme.like_count || 0,
+          is_liked_by_user: meme.is_liked_by_user || false,
+        });
         setMemes(prev => {
           const updated = prev.map(m => 
             m.sha === meme.sha 
@@ -177,8 +181,9 @@ export default function GitHubMemesPage() {
         });
         success('Meme liked! ❤️');
       }
-    } catch (error: any) {
-      showError(error.message || 'Failed to update like status');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update like status';
+      showError(errorMessage);
     } finally {
       setLoadingStates(prev => ({ ...prev, [`like-${memeId}`]: false }));
     }
@@ -189,7 +194,14 @@ export default function GitHubMemesPage() {
     setLoadingStates(prev => ({ ...prev, [`boost-${memeId}`]: true }));
 
     try {
-      await apiClient.boostMixedMeme(memeId, 'github', meme);
+      await apiClient.boostMixedMeme(memeId, 'github', {
+        meme_id: memeId,
+        title: meme.name,
+        description: '',
+        image_url: meme.download_url,
+        like_count: meme.like_count || 0,
+        is_liked_by_user: meme.is_liked_by_user || false,
+      });
       setMemes(prev => {
         const updated = prev.map(m => 
           m.sha === meme.sha 
@@ -200,11 +212,12 @@ export default function GitHubMemesPage() {
         return updated.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
       });
       success('Meme boosted with 10 likes! 🚀');
-    } catch (error: any) {
-      if (error.message?.includes('already liked or boosted')) {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message?.includes('already liked or boosted')) {
         warning('You have already liked or boosted this meme! 🎯');
       } else {
-        showError(error.message || 'Failed to boost meme');
+        const errorMessage = error instanceof Error ? error.message : 'Failed to boost meme';
+        showError(errorMessage);
       }
     } finally {
       setLoadingStates(prev => ({ ...prev, [`boost-${memeId}`]: false }));
@@ -215,7 +228,17 @@ export default function GitHubMemesPage() {
     try {
       const shareData = {
         title: 'Check out this awesome meme! 😂',
-        text: `Check out this hilarious meme: "${meme.name}" from our meme collection! 🎭`,
+        text: `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${meme.download_url}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `,
         url: window.location.href
       };
 
@@ -226,8 +249,8 @@ export default function GitHubMemesPage() {
         await navigator.clipboard.writeText(`${shareData.text}\n\n${shareData.url}`);
         success('Meme link copied to clipboard! 📋');
       }
-    } catch (error: any) {
-      if (error.name !== 'AbortError') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name !== 'AbortError') {
         showError('Failed to share meme');
       }
     }
@@ -248,7 +271,7 @@ export default function GitHubMemesPage() {
         document.body.removeChild(a);
         success('Meme downloaded! 💾');
       }
-    } catch (error: any) {
+    } catch (err: unknown) {
       showError('Failed to download meme');
     }
   };
@@ -344,9 +367,11 @@ export default function GitHubMemesPage() {
                     onClick={() => openGalleryModal(index)}
                   >
                   {meme.download_url && meme.download_url.trim() !== '' ? (
-                    <img
+                    <Image
                       src={meme.download_url}
                       alt={meme.name}
+                      width={300}
+                      height={300}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       loading="lazy"
                       onError={(e) => {
@@ -405,7 +430,7 @@ export default function GitHubMemesPage() {
                     <button 
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleLike(meme, index);
+                        handleLike(meme);
                       }}
                       disabled={isLikeLoading}
                       className={`flex items-center space-x-1 px-2 py-1 rounded-md transition-colors ${

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { ExtendedGitHubMeme } from '@/app/github-memes/page';
 import { XMarkIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, ShareIcon, ArrowDownTrayIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
@@ -105,15 +106,23 @@ export default function GitHubMemeGalleryModal({
         await apiClient.unlikeMixedMeme(memeId, 'github');
         success('💔 Unliked', 'Removed your like from this meme.');
       } else {
-        await apiClient.likeMixedMeme(memeId, 'github', currentMeme);
+        await apiClient.likeMixedMeme(memeId, 'github', {
+          meme_id: memeId,
+          title: currentMeme.name,
+          description: '',
+          image_url: currentMeme.download_url,
+          like_count: currentMeme.like_count || 0,
+          is_liked_by_user: currentMeme.is_liked_by_user || false,
+        });
         success('❤️ Liked!', 'Added your like to this meme!');
       }
       
       // Refresh like status after operation
       await fetchLikeStatus();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to like/unlike meme:', err);
-      error('Like Failed', err.message || 'Failed to like/unlike meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to like/unlike meme. Please try again.';
+      error('Like Failed', errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -121,22 +130,35 @@ export default function GitHubMemeGalleryModal({
 
   const handleShare = async () => {
     if (!currentMeme) return;
-    
+
     try {
+      const shareText = `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${currentMeme.download_url}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `;
+
       if (navigator.share) {
         await navigator.share({
           title: currentMeme.name,
-          text: `Check out this meme: ${currentMeme.name}`,
+          text: shareText,
           url: currentMeme.html_url,
         });
         success('📤 Shared!', 'Meme shared successfully!');
       } else {
-        await navigator.clipboard.writeText(currentMeme.html_url);
+        await navigator.clipboard.writeText(shareText);
         success('📋 Copied!', 'Meme link copied to clipboard!');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to share meme:', err);
-      error('Share Failed', err.message || 'Failed to share meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to share meme. Please try again.';
+      error('Share Failed', errorMessage);
     }
   };
 
@@ -146,19 +168,27 @@ export default function GitHubMemeGalleryModal({
     setIsLoading(true);
     try {
       const memeId = currentMeme.sha.startsWith('github-') ? currentMeme.sha : `github-${currentMeme.sha}`;
-      await apiClient.boostMixedMeme(memeId, 'github', currentMeme);
+      await apiClient.boostMixedMeme(memeId, 'github', {
+        meme_id: memeId,
+        title: currentMeme.name,
+        description: '',
+        image_url: currentMeme.download_url,
+        like_count: currentMeme.like_count || 0,
+        is_liked_by_user: currentMeme.is_liked_by_user || false,
+      });
       success('🚀 Boosted!', 'Added 10 likes to this meme!');
       
       // Refresh like status after operation
       await fetchLikeStatus();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to boost meme:', err);
       
       // Check if it's already liked/boosted
-      if (err.message?.includes('already liked or boosted')) {
+      if (err instanceof Error && err.message?.includes('already liked or boosted')) {
         warning('Already Boosted!', 'You have already liked or boosted this meme.');
       } else {
-        error('Boost Failed', err.message || 'Failed to boost meme. Please try again.');
+        const errorMessage = err instanceof Error ? err.message : 'Failed to boost meme. Please try again.';
+        error('Boost Failed', errorMessage);
       }
     } finally {
       setIsLoading(false);
@@ -180,9 +210,10 @@ export default function GitHubMemeGalleryModal({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       success('📥 Downloaded!', 'Meme downloaded successfully!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to download meme:', err);
-      error('Download Failed', err.message || 'Failed to download meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to download meme. Please try again.';
+      error('Download Failed', errorMessage);
     }
   };
 
@@ -245,9 +276,11 @@ export default function GitHubMemeGalleryModal({
           onTouchEnd={handleTouchEnd}
         >
           {currentMeme.download_url && currentMeme.download_url.trim() !== '' ? (
-            <img
+            <Image
               src={currentMeme.download_url}
               alt={currentMeme.name}
+              width={800}
+              height={600}
               className="max-w-full max-h-[80vh] object-contain rounded-lg"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;

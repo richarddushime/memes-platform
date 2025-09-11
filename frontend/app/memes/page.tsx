@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { MixedMeme } from '@/app/lib/api';
 import { apiClient } from '@/app/lib/api';
@@ -21,7 +21,33 @@ export default function MemesPage() {
   });
   const [showFilters, setShowFilters] = useState(false);
   const [filteredMemes, setFilteredMemes] = useState<MixedMeme[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+
+  const loadMemes = useCallback(async () => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      // Load all memes at once to get the true total count
+      const response = await apiClient.getMixedMemes({
+        category: filters.category || undefined,
+        tag: filters.tag || undefined,
+        page: 1,
+        limit: 1000, // Load all memes to get accurate total count
+        includeGitHub: true,
+      });
+
+      // Sort memes by like count in descending order (most liked first)
+      const sortedMemes = response.results.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
+      setMemes(sortedMemes);
+      setFilteredMemes(sortedMemes);
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load memes';
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [filters.category, filters.tag]);
 
   useEffect(() => {
     // Filter memes based on search query and other filters
@@ -56,34 +82,8 @@ export default function MemesPage() {
 
   useEffect(() => {
     // Load memes when filters change, filtering will be handled by the above useEffect
-    loadMemes(true);
-  }, [filters.category, filters.tag]);
-
-  const loadMemes = async (reset = false) => {
-    setIsLoading(true);
-    setError('');
-
-    try {
-      // Load all memes at once to get the true total count
-      const response = await apiClient.getMixedMemes({
-        category: filters.category || undefined,
-        tag: filters.tag || undefined,
-        page: 1,
-        limit: 1000, // Load all memes to get accurate total count
-        includeGitHub: true,
-      });
-
-      // Sort memes by like count in descending order (most liked first)
-      const sortedMemes = response.results.sort((a, b) => (b.like_count || 0) - (a.like_count || 0));
-      setMemes(sortedMemes);
-      setFilteredMemes(sortedMemes);
-
-    } catch (error: any) {
-      setError(error.message || 'Failed to load memes');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    loadMemes();
+  }, [filters.category, filters.tag, loadMemes]);
 
 
 

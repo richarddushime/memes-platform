@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useAuth } from '@/app/lib/auth-provider';
 import { apiClient } from '@/app/lib/api';
 import Navbar from '@/app/ui/navbar';
@@ -78,7 +79,24 @@ export default function AdminDashboard() {
   const [submissions, setSubmissions] = useState<GitHubSubmission[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [memes, setMemes] = useState<AdminMeme[]>([]);
-  const [comprehensiveStats, setComprehensiveStats] = useState<any>(null);
+  const [comprehensiveStats, setComprehensiveStats] = useState<{
+    total_users: number;
+    total_memes: number;
+    total_submissions: number;
+    pending_submissions: number;
+    approved_submissions: number;
+    rejected_submissions: number;
+    total_likes: number;
+    total_views: number;
+    active_users_today: number;
+    memes_created_today: number;
+    breakdown: {
+      local_memes: number;
+      github_memes: number;
+      local_likes: number;
+      github_likes: number;
+    };
+  } | null>(null);
   
   // Loading states
   const [loadingUsers, setLoadingUsers] = useState(false);
@@ -96,6 +114,20 @@ export default function AdminDashboard() {
     name: string;
   } | null>(null);
 
+  const loadData = useCallback(async () => {
+    try {
+      await Promise.all([
+        loadSubmissions(),
+        loadUsers(),
+        loadMemes(),
+        loadComprehensiveStats()
+      ]);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load data';
+      setError(errorMessage);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated) {
@@ -108,21 +140,7 @@ export default function AdminDashboard() {
       }
       loadData();
     }
-  }, [isAuthenticated, isAdmin, isLoading, router]);
-
-  const loadData = async () => {
-    try {
-      await Promise.all([
-        loadSubmissions(),
-        loadUsers(),
-        loadMemes(),
-        loadComprehensiveStats()
-      ]);
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to load data';
-      setError(errorMessage);
-    }
-  };
+  }, [isAuthenticated, isAdmin, isLoading, router, loadData]);
 
   const loadSubmissions = async () => {
     try {
@@ -350,7 +368,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-blue-100 text-sm font-medium">Memes Created</p>
-                        <p className="text-3xl font-bold">{comprehensiveStats.total_memes_created.toLocaleString()}</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_memes.toLocaleString()}</p>
                         <p className="text-blue-100 text-xs mt-1">
                           {comprehensiveStats.breakdown.local_memes.toLocaleString()} local + {comprehensiveStats.breakdown.github_memes.toLocaleString()} GitHub
                         </p>
@@ -363,7 +381,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-green-100 text-sm font-medium">Likes Given</p>
-                        <p className="text-3xl font-bold">{comprehensiveStats.total_likes_given.toLocaleString()}</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.total_likes.toLocaleString()}</p>
                         <p className="text-green-100 text-xs mt-1">
                           {comprehensiveStats.breakdown.local_likes.toLocaleString()} local + {comprehensiveStats.breakdown.github_likes.toLocaleString()} GitHub
                         </p>
@@ -376,7 +394,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-purple-100 text-sm font-medium">Active Users</p>
-                        <p className="text-3xl font-bold">{comprehensiveStats.total_active_users.toLocaleString()}</p>
+                        <p className="text-3xl font-bold">{comprehensiveStats.active_users_today.toLocaleString()}</p>
                         <p className="text-purple-100 text-xs mt-1">
                           of {comprehensiveStats.total_users.toLocaleString()} total users
                         </p>
@@ -683,9 +701,11 @@ export default function AdminDashboard() {
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="flex items-center">
                               {meme.image_url && (
-                                <img
+                                <Image
                                   src={meme.image_url}
                                   alt={meme.title}
+                                  width={48}
+                                  height={48}
                                   className="w-12 h-12 rounded object-cover mr-4"
                                 />
                               )}

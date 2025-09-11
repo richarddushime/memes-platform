@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { MixedMeme, apiClient } from '@/app/lib/api';
-import { HeartIcon, ShareIcon, ArrowDownTrayIcon, CodeBracketIcon, UserIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
+import { HeartIcon, ArrowDownTrayIcon, UserIcon, RocketLaunchIcon } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
 import { PhotoIcon } from '@heroicons/react/24/outline';
 import { useToastHelpers } from '@/app/ui/common/toast';
@@ -40,15 +41,23 @@ export default function MixedMemeCard({
         onLikeChange?.(meme.id, false);
         success('💔 Unliked', 'Removed your like from this meme.');
       } else {
-        await apiClient.likeMixedMeme(meme.id, meme.source, meme);
+        await apiClient.likeMixedMeme(meme.id, meme.source, {
+          meme_id: meme.id,
+          title: meme.title,
+          description: '',
+          image_url: meme.image_url,
+          like_count: meme.like_count || 0,
+          is_liked_by_user: meme.is_liked_by_user || false,
+        });
         setLikeCount(prev => prev + 1);
         setIsLiked(true);
         onLikeChange?.(meme.id, true);
         success('❤️ Liked!', 'Added your like to this meme!');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to like/unlike meme:', err);
-      error('Like Failed', err.message || 'Failed to like/unlike meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to like/unlike meme. Please try again.';
+      error('Like Failed', errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -59,19 +68,27 @@ export default function MixedMemeCard({
     
     setIsLoading(true);
     try {
-      await apiClient.boostMixedMeme(meme.id, meme.source, meme);
+      await apiClient.boostMixedMeme(meme.id, meme.source, {
+        meme_id: meme.id,
+        title: meme.title,
+        description: '',
+        image_url: meme.image_url,
+        like_count: meme.like_count || 0,
+        is_liked_by_user: meme.is_liked_by_user || false,
+      });
       setLikeCount(prev => prev + 10);
       setIsLiked(true); // Mark as liked after boost
       onLikeChange?.(meme.id, true);
       success('🚀 Boosted!', 'Added 10 likes to this meme!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to boost meme:', err);
       
       // Check if it's already liked/boosted
-      if (err.message?.includes('already liked or boosted')) {
+      if (err instanceof Error && err.message?.includes('already liked or boosted')) {
         warning('Already Boosted!', 'You have already liked or boosted this meme.');
       } else {
-        error('Boost Failed', err.message || 'Failed to boost meme. Please try again.');
+        const errorMessage = err instanceof Error ? err.message : 'Failed to boost meme. Please try again.';
+        error('Boost Failed', errorMessage);
       }
     } finally {
       setIsLoading(false);
@@ -81,41 +98,41 @@ export default function MixedMemeCard({
   const handleShare = async () => {
     try {
       await apiClient.shareMixedMeme(meme.id, meme.source);
-      
-      // Create fun share messages
-      const funMessages = [
-        `😂 This meme is absolutely hilarious! Check it out: ${meme.title}`,
-        `🤣 Can't stop laughing at this one! ${meme.title} is pure gold!`,
-        `😆 This meme made my day! You gotta see ${meme.title}`,
-        `😂😂😂 This is too good not to share! ${meme.title}`,
-        `🤣 ROFL! This meme ${meme.title} is comedy gold!`,
-        `😄 This meme ${meme.title} is going viral! Don't miss out!`,
-        `😂 Pure comedy! ${meme.title} had me in stitches!`,
-        `🤣 This meme ${meme.title} is the funniest thing I've seen today!`
-      ];
-      
-      const randomMessage = funMessages[Math.floor(Math.random() * funMessages.length)];
+
+      // Create the new share message format
       const shareUrl = meme.source === 'github' ? meme.githubMeme?.url : window.location.href;
-      const fullShareText = `${randomMessage}\n\n${shareUrl}`;
-      
+      const imageUrl = meme.source === 'github' ? meme.githubMeme?.download_url : meme.image_url;
+      const shareText = `Spread The Laughter
+Check out this awesome memes! 😂
+from our meme collection! 🎭
+
+${imageUrl}
+
+🤣 There is more   funniest thing I've seen today!
+
+Discover and explore memes from our community and have fun 
+
+ ${window.location.origin}/ `;
+
       // Try to use native sharing if available
       if (navigator.share) {
         await navigator.share({
           title: `😂 ${meme.title} - Hilarious Meme!`,
-          text: fullShareText,
+          text: shareText,
           url: shareUrl,
         });
         success('📤 Shared!', 'Meme shared successfully!');
       } else {
         // Fallback: copy to clipboard
-        await navigator.clipboard.writeText(fullShareText);
+        await navigator.clipboard.writeText(shareText);
         setShowShareMenu(true);
         setTimeout(() => setShowShareMenu(false), 2000);
         success('📋 Copied!', 'Meme link copied to clipboard!');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to share meme:', err);
-      error('Share Failed', err.message || 'Failed to share meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to share meme. Please try again.';
+      error('Share Failed', errorMessage);
     }
   };
 
@@ -127,9 +144,10 @@ export default function MixedMemeCard({
       
       await apiClient.downloadMeme(meme.image_url, filename);
       success('📥 Downloaded!', 'Meme downloaded successfully!');
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to download meme:', err);
-      error('Download Failed', err.message || 'Failed to download meme. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to download meme. Please try again.';
+      error('Download Failed', errorMessage);
     }
   };
 
@@ -157,9 +175,11 @@ export default function MixedMemeCard({
       {/* Image Container */}
       <div className="aspect-square bg-gray-100 relative overflow-hidden">
         {meme.image_url && meme.image_url.trim() !== '' ? (
-          <img
+          <Image
             src={meme.image_url}
             alt={meme.title}
+            width={300}
+            height={300}
             className="w-full h-full object-cover cursor-pointer"
             loading="lazy"
             onClick={(e) => {
