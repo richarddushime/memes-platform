@@ -14,6 +14,7 @@ urlpatterns = [
     path('', include(router.urls)),
     
     # Custom endpoints
+    path('test-admin-operation/', views.test_admin_operation, name='test_admin_operation'),
     path('test-user-permissions/', views.test_user_permissions, name='test_user_permissions'),
     path('test-media-files/', views.test_media_files, name='test_media_files'),
     path('test-image-urls/', views.test_image_urls, name='test_image_urls'),

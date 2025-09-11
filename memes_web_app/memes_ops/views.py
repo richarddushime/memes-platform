@@ -93,6 +93,75 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def test_admin_operation(request):
+    """Test endpoint to test admin operations"""
+    try:
+        user = request.user
+        
+        # Check if user is admin
+        if not (user.is_staff or user.is_superuser):
+            return Response({
+                'success': False,
+                'error': 'Admin access required'
+            }, status=403)
+        
+        # Get a meme to test with
+        from memes_ops.models import Meme
+        test_meme = Meme.objects.filter(status='PUBLISHED').first()
+        
+        if not test_meme:
+            return Response({
+                'success': False,
+                'error': 'No memes found to test with'
+            }, status=404)
+        
+        operation = request.data.get('operation', 'read')
+        
+        if operation == 'read':
+            return Response({
+                'success': True,
+                'message': 'Admin read operation successful',
+                'test_meme': {
+                    'id': str(test_meme.meme_id),
+                    'title': test_meme.title,
+                    'is_approved': test_meme.is_approved,
+                    'is_featured': test_meme.is_featured,
+                    'status': test_meme.status
+                }
+            })
+        
+        elif operation == 'update':
+            # Test updating the meme
+            old_approved = test_meme.is_approved
+            test_meme.is_approved = not old_approved
+            test_meme.save()
+            
+            # Revert the change
+            test_meme.is_approved = old_approved
+            test_meme.save()
+            
+            return Response({
+                'success': True,
+                'message': 'Admin update operation successful',
+                'test_meme_id': str(test_meme.meme_id)
+            })
+        
+        else:
+            return Response({
+                'success': False,
+                'error': 'Invalid operation. Use "read" or "update"'
+            }, status=400)
+        
+    except Exception as e:
+        import traceback
+        return Response({
+            'success': False,
+            'error': str(e),
+            'traceback': traceback.format_exc()
+        }, status=500)
+
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def test_user_permissions(request):

@@ -834,23 +834,38 @@ def delete_meme(request, meme_id):
 
     try:
         from memes_ops.models import Meme
-        meme = Meme.objects.get(meme_id=meme_id)
+        import logging
         
+        logger = logging.getLogger(__name__)
+        logger.info(f"Admin {request.user.username} attempting to delete meme {meme_id}")
+        
+        meme = Meme.objects.get(meme_id=meme_id)
         title = meme.title
+        
+        # Log before deletion
+        logger.info(f"Deleting meme: {title} (ID: {meme_id})")
+        
         meme.delete()
+        
+        logger.info(f"Successfully deleted meme: {title}")
 
         return Response({
-            'message': f'Meme "{title}" deleted successfully'
+            'message': f'Meme "{title}" deleted successfully',
+            'meme_id': str(meme_id)
         }, status=status.HTTP_200_OK)
 
     except Meme.DoesNotExist:
+        logger.error(f"Meme not found: {meme_id}")
         return Response(
-            {'error': 'Meme not found'}, 
+            {'error': f'Meme with ID {meme_id} not found'}, 
             status=status.HTTP_404_NOT_FOUND
         )
     except Exception as e:
+        import traceback
+        logger.error(f"Error deleting meme {meme_id}: {str(e)}")
+        logger.error(f"Traceback: {traceback.format_exc()}")
         return Response(
-            {'error': str(e)}, 
+            {'error': f'Server error: {str(e)}'}, 
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
@@ -869,17 +884,39 @@ def update_meme_status(request, meme_id):
 
     try:
         from memes_ops.models import Meme
+        import logging
+        
+        logger = logging.getLogger(__name__)
+        logger.info(f"Admin {request.user.username} attempting to update meme {meme_id}")
+        logger.info(f"Update data: {request.data}")
+        
         meme = Meme.objects.get(meme_id=meme_id)
         
-        # Update fields
-        if 'is_approved' in request.data:
-            meme.is_approved = request.data['is_approved']
-        if 'is_featured' in request.data:
-            meme.is_featured = request.data['is_featured']
-        if 'status' in request.data:
-            meme.status = request.data['status']
+        # Log current state
+        logger.info(f"Current meme state - is_approved: {meme.is_approved}, is_featured: {meme.is_featured}, status: {meme.status}")
         
-        meme.save()
+        # Update fields
+        updates_made = []
+        if 'is_approved' in request.data:
+            old_value = meme.is_approved
+            meme.is_approved = request.data['is_approved']
+            updates_made.append(f"is_approved: {old_value} -> {meme.is_approved}")
+            
+        if 'is_featured' in request.data:
+            old_value = meme.is_featured
+            meme.is_featured = request.data['is_featured']
+            updates_made.append(f"is_featured: {old_value} -> {meme.is_featured}")
+            
+        if 'status' in request.data:
+            old_value = meme.status
+            meme.status = request.data['status']
+            updates_made.append(f"status: {old_value} -> {meme.status}")
+        
+        if updates_made:
+            meme.save()
+            logger.info(f"Successfully updated meme {meme_id}: {', '.join(updates_made)}")
+        else:
+            logger.warning(f"No valid updates provided for meme {meme_id}")
 
         return Response({
             'message': f'Meme "{meme.title}" updated successfully',
@@ -887,16 +924,21 @@ def update_meme_status(request, meme_id):
             'is_approved': meme.is_approved,
             'is_featured': meme.is_featured,
             'status': meme.status,
+            'updates_made': updates_made
         }, status=status.HTTP_200_OK)
 
     except Meme.DoesNotExist:
+        logger.error(f"Meme not found: {meme_id}")
         return Response(
-            {'error': 'Meme not found'}, 
+            {'error': f'Meme with ID {meme_id} not found'}, 
             status=status.HTTP_404_NOT_FOUND
         )
     except Exception as e:
+        import traceback
+        logger.error(f"Error updating meme {meme_id}: {str(e)}")
+        logger.error(f"Traceback: {traceback.format_exc()}")
         return Response(
-            {'error': str(e)}, 
+            {'error': f'Server error: {str(e)}'}, 
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
