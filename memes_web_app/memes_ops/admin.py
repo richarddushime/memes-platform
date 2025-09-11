@@ -1,9 +1,28 @@
 from django.contrib import admin
+from django import forms
 from .models import Meme, MemeLike, AnonymousMemeLike, GitHubMemeLike, MemeShare, MemeView, MemeCollection, MemeCollectionItem
 from django.utils import timezone
 
+class MemeAdminForm(forms.ModelForm):
+    class Meta:
+        model = Meme
+        fields = '__all__'
+    
+    def clean(self):
+        cleaned_data = super().clean()
+        
+        # Ensure at least one image source is provided
+        image = cleaned_data.get('image')
+        image_url = cleaned_data.get('image_url')
+        
+        if not image and not image_url:
+            raise forms.ValidationError("Either an image file or image URL must be provided.")
+        
+        return cleaned_data
+
 @admin.register(Meme)
 class MemeAdmin(admin.ModelAdmin):
+    form = MemeAdminForm
     list_display = ['title', 'created_by', 'status', 'is_approved', 'is_featured', 'is_trending', 'likes', 'views', 'created_at']
     list_filter = ['status', 'is_approved', 'is_featured', 'is_trending', 'category', 'created_at']
     search_fields = ['title', 'description', 'created_by__username', 'tags']
@@ -36,22 +55,40 @@ class MemeAdmin(admin.ModelAdmin):
     )
     
     def save_model(self, request, obj, form, change):
-        if change and 'status' in form.changed_data:
-            obj.moderated_by = request.user
-            obj.moderated_at = timezone.now()
-        
-        # Handle file upload issues
         try:
-            super().save_model(request, obj, form, change)
-        except ValueError as e:
-            if "I/O operation on closed file" in str(e):
-                # If file is closed, try to reopen it or skip file processing
-                if hasattr(obj, 'image') and obj.image:
-                    # Reset the file field to avoid the closed file issue
-                    obj.image = None
+            if change and 'status' in form.changed_data:
+                obj.moderated_by = request.user
+                obj.moderated_at = timezone.now()
+            
+            # Handle file upload issues
+            try:
                 super().save_model(request, obj, form, change)
-            else:
-                raise e
+            except ValueError as e:
+                if "I/O operation on closed file" in str(e):
+                    # If file is closed, try to reopen it or skip file processing
+                    if hasattr(obj, 'image') and obj.image:
+                        # Reset the file field to avoid the closed file issue
+                        obj.image = None
+                    super().save_model(request, obj, form, change)
+                else:
+                    raise e
+        except Exception as e:
+            # Log the error for debugging
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error saving meme in admin: {str(e)}")
+            logger.error(f"Form data: {form.cleaned_data}")
+            logger.error(f"Object data: {obj.__dict__}")
+            raise e
+    
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        return form
+    
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "created_by":
+            kwargs["queryset"] = db_field.related_model.objects.filter(is_active=True)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 @admin.register(MemeLike)
 class MemeLikeAdmin(admin.ModelAdmin):
