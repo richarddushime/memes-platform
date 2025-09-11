@@ -42,7 +42,20 @@ def serve_media(request, path):
     """Serve media files directly"""
     file_path = os.path.join(settings.MEDIA_ROOT, path)
     if os.path.exists(file_path):
-        return FileResponse(open(file_path, 'rb'))
+        try:
+            response = FileResponse(open(file_path, 'rb'))
+            # Set appropriate content type
+            if path.lower().endswith(('.jpg', '.jpeg')):
+                response['Content-Type'] = 'image/jpeg'
+            elif path.lower().endswith('.png'):
+                response['Content-Type'] = 'image/png'
+            elif path.lower().endswith('.gif'):
+                response['Content-Type'] = 'image/gif'
+            elif path.lower().endswith('.webp'):
+                response['Content-Type'] = 'image/webp'
+            return response
+        except Exception as e:
+            return JsonResponse({'error': f'Error serving file: {str(e)}'}, status=500)
     else:
         return JsonResponse({'error': f'File not found: {path}'}, status=404)
 
@@ -78,8 +91,8 @@ urlpatterns += [
     path('health/', health_check, name='health_check'),
     path('api/health/', health_check, name='api_health_check'),
     
-    # Media serving (handled by Django static serving above)
-    # path('media/<path:path>', serve_media, name='serve_media'),
+    # Media serving (custom view for Railway compatibility)
+    path('media/<path:path>', serve_media, name='serve_media'),
     
 
     

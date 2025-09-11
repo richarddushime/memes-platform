@@ -95,6 +95,46 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
 
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
+def test_media_files(request):
+    """Test endpoint to check media file availability"""
+    try:
+        import os
+        from django.conf import settings
+        
+        media_root = settings.MEDIA_ROOT
+        memes_dir = os.path.join(media_root, 'memes')
+        
+        files_info = []
+        if os.path.exists(memes_dir):
+            for filename in os.listdir(memes_dir):
+                if filename.lower().endswith(('.jpg', '.jpeg', '.png', '.gif', '.webp')):
+                    file_path = os.path.join(memes_dir, filename)
+                    file_size = os.path.getsize(file_path) if os.path.exists(file_path) else 0
+                    files_info.append({
+                        'filename': filename,
+                        'size': file_size,
+                        'exists': os.path.exists(file_path)
+                    })
+        
+        return Response({
+            'success': True,
+            'media_root': str(media_root),
+            'memes_dir': str(memes_dir),
+            'memes_dir_exists': os.path.exists(memes_dir),
+            'files': files_info,
+            'total_files': len(files_info)
+        })
+        
+    except Exception as e:
+        import traceback
+        return Response({
+            'success': False,
+            'error': str(e),
+            'traceback': traceback.format_exc()
+        }, status=500)
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
 def test_image_urls(request):
     """Test endpoint to check image URL generation"""
     try:

@@ -14,6 +14,7 @@ urlpatterns = [
     path('', include(router.urls)),
     
     # Custom endpoints
+    path('test-media-files/', views.test_media_files, name='test_media_files'),
     path('test-image-urls/', views.test_image_urls, name='test_image_urls'),
     path('test-meme-creation/', views.test_meme_creation, name='test_meme_creation'),
     path('memes/<uuid:meme_id>/like/', views.like_meme, name='like_meme'),

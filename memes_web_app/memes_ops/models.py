@@ -119,8 +119,11 @@ class Meme(models.Model):
                 return f"http://localhost:8000{self.image.url}"
             else:
                 # In production, return absolute URL
-                # Use the Railway public domain for media files
-                domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', 'https://laugh-it-out-memes.up.railway.app')
+                # Try to get the Railway public domain from environment
+                domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN')
+                if not domain:
+                    # Fallback to the known Railway domain
+                    domain = 'https://laugh-it-out-memes.up.railway.app'
                 return f"{domain}{self.image.url}"
         return self.image_url or ''
     
