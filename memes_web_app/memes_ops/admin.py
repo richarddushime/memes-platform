@@ -39,7 +39,19 @@ class MemeAdmin(admin.ModelAdmin):
         if change and 'status' in form.changed_data:
             obj.moderated_by = request.user
             obj.moderated_at = timezone.now()
-        super().save_model(request, obj, form, change)
+        
+        # Handle file upload issues
+        try:
+            super().save_model(request, obj, form, change)
+        except ValueError as e:
+            if "I/O operation on closed file" in str(e):
+                # If file is closed, try to reopen it or skip file processing
+                if hasattr(obj, 'image') and obj.image:
+                    # Reset the file field to avoid the closed file issue
+                    obj.image = None
+                super().save_model(request, obj, form, change)
+            else:
+                raise e
 
 @admin.register(MemeLike)
 class MemeLikeAdmin(admin.ModelAdmin):

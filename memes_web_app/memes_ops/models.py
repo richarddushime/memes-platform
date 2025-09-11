@@ -111,9 +111,20 @@ class Meme(models.Model):
             try:
                 import hashlib
                 # Read image file and calculate SHA256 hash
-                with self.image.open('rb') as f:
-                    image_content = f.read()
-                    self.image_hash = hashlib.sha256(image_content).hexdigest()
+                # Check if file is still open/accessible
+                if hasattr(self.image, 'file') and hasattr(self.image.file, 'closed') and not self.image.file.closed:
+                    with self.image.open('rb') as f:
+                        image_content = f.read()
+                        self.image_hash = hashlib.sha256(image_content).hexdigest()
+                else:
+                    # If file is closed, try to reopen it
+                    try:
+                        with self.image.open('rb') as f:
+                            image_content = f.read()
+                            self.image_hash = hashlib.sha256(image_content).hexdigest()
+                    except (ValueError, OSError):
+                        # If we can't read the file, skip hash calculation
+                        print(f"Could not read image file for hash calculation")
             except Exception as e:
                 # If hash calculation fails, continue without it
                 print(f"Failed to calculate image hash: {e}")
