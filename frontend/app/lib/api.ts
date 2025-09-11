@@ -650,7 +650,10 @@ class ApiClient {
       // Add GitHub token if available
       const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
       if (githubToken) {
-        headers['Authorization'] = `token ${githubToken}`;
+        headers['Authorization'] = `Bearer ${githubToken}`;
+        console.log('🔑 Using GitHub token for API request');
+      } else {
+        console.log('⚠️ No GitHub token found - using public API with rate limits');
       }
 
       // Use cached fetch with 1 hour TTL
@@ -729,7 +732,7 @@ class ApiClient {
       // Add GitHub token if available
       const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
       if (githubToken) {
-        headers['Authorization'] = `token ${githubToken}`;
+        headers['Authorization'] = `Bearer ${githubToken}`;
       }
 
       // Use cached fetch with 1 hour TTL
@@ -798,7 +801,7 @@ class ApiClient {
       // Add GitHub token if available
       const githubToken = process.env.NEXT_PUBLIC_GITHUB_TOKEN;
       if (githubToken) {
-        headers['Authorization'] = `token ${githubToken}`;
+        headers['Authorization'] = `Bearer ${githubToken}`;
       }
 
       const response = await fetch(
