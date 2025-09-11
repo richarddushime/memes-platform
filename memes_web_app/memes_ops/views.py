@@ -116,6 +116,49 @@ class MemeCollectionViewSet(viewsets.ModelViewSet):
 )
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
+def test_meme_creation(request):
+    """Test endpoint to debug meme creation issues"""
+    try:
+        from memes_ops.models import Meme
+        from memes_ops.serializers import MemeCreateSerializer
+        
+        # Test basic data
+        test_data = {
+            'title': f'Test Meme {timezone.now().timestamp()}',
+            'description': 'Test description',
+            'status': 'PUBLISHED',
+            'category': 'test',
+            'tags': '["test"]'
+        }
+        
+        # Create a test meme without image
+        meme = Meme.objects.create(
+            title=test_data['title'],
+            description=test_data['description'],
+            status=test_data['status'],
+            category=test_data['category'],
+            tags=['test'],
+            created_by=request.user,
+            image_url='https://via.placeholder.com/300x200'  # Use placeholder image
+        )
+        
+        return Response({
+            'success': True,
+            'message': 'Test meme created successfully',
+            'meme_id': str(meme.meme_id),
+            'title': meme.title
+        })
+        
+    except Exception as e:
+        import traceback
+        return Response({
+            'success': False,
+            'error': str(e),
+            'traceback': traceback.format_exc()
+        }, status=500)
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
 def like_meme(request, meme_id):
     """Like a meme (authenticated users)"""
     meme = get_object_or_404(Meme, meme_id=meme_id)

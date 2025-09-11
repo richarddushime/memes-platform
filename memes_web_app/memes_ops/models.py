@@ -106,26 +106,9 @@ class Meme(models.Model):
         if self.status == 'PUBLISHED' and not self.published_at:
             self.published_at = timezone.now()
         
-        # Save the model first
+        # Save the model without trying to calculate hash during save
+        # Hash calculation will be done separately if needed
         super().save(*args, **kwargs)
-        
-        # Calculate image hash after the file is saved (for new uploads only)
-        if self.image and not self.image_hash and hasattr(self.image, 'file') and self.image.file:
-            try:
-                import hashlib
-                # Calculate hash from the saved file
-                try:
-                    with self.image.open('rb') as f:
-                        image_content = f.read()
-                        self.image_hash = hashlib.sha256(image_content).hexdigest()
-                        # Update the hash without triggering another save
-                        Meme.objects.filter(pk=self.pk).update(image_hash=self.image_hash)
-                except (ValueError, OSError, AttributeError) as e:
-                    # If we can't read the file, skip hash calculation
-                    pass
-            except Exception as e:
-                # If hash calculation fails, continue without it
-                pass
     
     def get_image_url(self):
         """Return the appropriate image URL"""

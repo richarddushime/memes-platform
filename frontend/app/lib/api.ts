@@ -431,17 +431,27 @@ class ApiClient {
   }
 
   async createMeme(memeData: FormData): Promise<Meme> {
+    if (!this.accessToken) {
+      throw new Error('Authentication required. Please log in to create memes.');
+    }
+
     const response = await fetch(`${this.baseUrl}/memes/`, {
       method: 'POST',
       headers: {
-        'Authorization': this.accessToken ? `Bearer ${this.accessToken}` : '',
+        'Authorization': `Bearer ${this.accessToken}`,
       },
       body: memeData,
     });
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      let errorMessage = `HTTP error! status: ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.message || errorData.detail || errorMessage;
+      } catch {
+        // If we can't parse the error response, use the default message
+      }
+      throw new Error(errorMessage);
     }
 
     return await response.json();
