@@ -122,10 +122,10 @@ class Meme(models.Model):
                         Meme.objects.filter(pk=self.pk).update(image_hash=self.image_hash)
                 except (ValueError, OSError, AttributeError) as e:
                     # If we can't read the file, skip hash calculation
-                    print(f"Could not read image file for hash calculation: {e}")
+                    pass
             except Exception as e:
                 # If hash calculation fails, continue without it
-                print(f"Failed to calculate image hash: {e}")
+                pass
     
     def get_image_url(self):
         """Return the appropriate image URL"""

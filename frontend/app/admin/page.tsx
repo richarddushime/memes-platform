@@ -192,7 +192,6 @@ export default function AdminDashboard() {
       const response = await apiClient.getComprehensiveStats();
       
       // Debug the response structure
-      console.log('Comprehensive stats response:', response);
       
       // Validate the response structure
       if (response && typeof response === 'object') {

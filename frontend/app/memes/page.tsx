@@ -8,7 +8,6 @@ import MixedMemeGrid from '@/app/ui/memes/mixed-meme-grid';
 import Navbar from '@/app/ui/navbar';
 import Footer from '@/app/ui/footer';
 import CacheManager from '@/app/ui/common/cache-manager';
-import DebugPanel from '@/app/ui/common/debug-panel';
 import { FunnelIcon, CodeBracketIcon, PlusIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 
 export default function MemesPage() {
@@ -293,7 +292,6 @@ export default function MemesPage() {
 
       <Footer />
       <CacheManager />
-      <DebugPanel />
     </div>
   );
 }

@@ -11,8 +11,6 @@ const GITHUB_REPO_NAME = 'TheBigMemesStore';
 
 // Import caching utilities
 import { cachedFetch, githubCache } from './cache';
-// Import debugging utilities
-import { debugFetch } from './debug-api';
 
 // Types for API responses
 export interface TextOverlay {
@@ -261,7 +259,7 @@ class ApiClient {
     };
 
     try {
-      const response = await debugFetch(url, config);
+      const response = await fetch(url, config);
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -433,7 +431,7 @@ class ApiClient {
   }
 
   async createMeme(memeData: FormData): Promise<Meme> {
-    const response = await debugFetch(`${this.baseUrl}/memes/`, {
+    const response = await fetch(`${this.baseUrl}/memes/`, {
       method: 'POST',
       headers: {
         'Authorization': this.accessToken ? `Bearer ${this.accessToken}` : '',
@@ -659,7 +657,6 @@ class ApiClient {
         );
         
         if (cachedData) {
-          console.log('Using cached data due to rate limit');
           
           // Handle both single file and array responses
           if (Array.isArray(cachedData)) {
@@ -749,7 +746,6 @@ class ApiClient {
         const cachedData = githubCache.get<GitHubMeme | GitHubMeme[]>(url);
         
         if (cachedData) {
-          console.log(`Using cached data for ${owner}/${repo} due to rate limit`);
           // If it's a single file, return it as an array
           if (!Array.isArray(cachedData)) {
             const singleFile = cachedData as GitHubMeme;

@@ -168,12 +168,8 @@ def search_memes(request):
     from memes_ops.models import Meme
     from memes_ops.serializers import MemeListSerializer
     
-    # Debug logging
-    print(f"Search query: '{query}'")
     total_memes = Meme.objects.count()
     approved_memes = Meme.objects.filter(is_approved=True, status='PUBLISHED').count()
-    print(f"Total memes in DB: {total_memes}")
-    print(f"Approved published memes: {approved_memes}")
     
     # Make search more flexible and case-insensitive
     query_lower = query.lower()
@@ -193,7 +189,6 @@ def search_memes(request):
         status='PUBLISHED'
     ).distinct()[:20]
     
-    print(f"Search results found: {memes.count()}")
     
     serializer = MemeListSerializer(memes, many=True, context={'request': request})
     return Response(serializer.data)
@@ -207,7 +202,6 @@ def unified_search(request):
         if not query:
             return Response([])
         
-        print(f"Unified search query: '{query}'")
         
         # Search local memes
         from memes_ops.models import Meme
@@ -223,9 +217,6 @@ def unified_search(request):
             Q(created_by__username__icontains=query)
         ).distinct()[:10]
         
-        print(f"Found {local_memes.count()} local memes for query '{query}'")
-        for meme in local_memes:
-            print(f"  - {meme.meme_id}: {meme.title} (approved: {meme.is_approved}, status: {meme.status})")
         
         # Search GitHub memes (this would need to be implemented based on your GitHub integration)
         # For now, we'll return local memes and indicate that GitHub search needs to be implemented
@@ -252,7 +243,6 @@ def unified_search(request):
                     'status': meme.status
                 })
             except Exception as e:
-                print(f"Error processing meme {meme.meme_id}: {e}")
                 continue
         
         # Add GitHub memes (placeholder)
@@ -273,15 +263,12 @@ def unified_search(request):
                     'status': 'PUBLISHED'
                 })
             except Exception as e:
-                print(f"Error processing GitHub meme: {e}")
                 continue
         
-        print(f"Unified search results: {len(all_results)} total (local: {len(local_memes)}, github: {len(github_memes)})")
         
         return Response(all_results)
         
     except Exception as e:
-        print(f"Error in unified_search: {e}")
         import traceback
         traceback.print_exc()
         return Response({'error': str(e)}, status=500)
@@ -822,13 +809,11 @@ def get_all_memes(request):
                 })
             except Exception as meme_error:
                 # Log the error but continue with other memes
-                print(f"Error processing meme {meme.meme_id}: {meme_error}")
                 continue
 
         return Response(memes_data, status=status.HTTP_200_OK)
 
     except Exception as e:
-        print(f"Error in get_all_memes: {e}")
         return Response(
             {'error': str(e)}, 
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -1098,16 +1083,14 @@ def get_comprehensive_stats(request):
                                              item.get('name', '').lower().split('.')[-1] in ['jpg', 'jpeg', 'png', 'gif', 'webp']]
                             approved_repos_count += len(repo_image_files)
                     except Exception as repo_error:
-                        print(f"Failed to fetch memes from {repo.repository_owner}/{repo.repository_name}: {repo_error}")
                         continue
                         
             except Exception as approved_error:
-                print(f"Failed to fetch approved repositories: {approved_error}")
+                pass
             
             total_github_memes = main_repo_count + approved_repos_count
             
         except Exception as e:
-            print(f"Failed to fetch GitHub memes count: {e}")
             total_github_memes = 0
         
         # Calculate user stats

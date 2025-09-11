@@ -121,14 +121,6 @@ elif os.environ.get('RAILWAY_ENVIRONMENT'):
                 },
             }
         }
-        print(f"Using Railway database: {PGHOST}:{PGPORT}/{PGDATABASE}")
-    else:
-        # We're on Railway but no database variables - this means database service isn't connected
-        print("Database variables not found. Available environment variables:")
-        print(f"PGHOST: {os.environ.get('PGHOST')}")
-        print(f"PGUSER: {os.environ.get('PGUSER')}")
-        print(f"PGDATABASE: {os.environ.get('PGDATABASE')}")
-        print(f"PGPORT: {os.environ.get('PGPORT')}")
         raise Exception(
             "Database variables not found. Please connect your PostgreSQL service to this app in Railway dashboard."
         )
@@ -148,7 +140,6 @@ else:
             },
         }
     }
-    print("Using local database configuration")
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators

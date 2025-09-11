@@ -180,7 +180,6 @@ export async function cachedFetch<T>(
   // Check cache first
   const cachedData = cache.get<T>(url);
   if (cachedData) {
-    console.log('Cache hit for:', url);
     return cachedData;
   }
   
@@ -193,7 +192,6 @@ export async function cachedFetch<T>(
     }
   }
   
-  console.log('Cache miss, fetching:', url);
   
   try {
     const response = await fetch(url, options);
