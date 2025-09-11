@@ -433,7 +433,7 @@ class ApiClient {
   }
 
   async createMeme(memeData: FormData): Promise<Meme> {
-    const response = await fetch(`${this.baseUrl}/memes/`, {
+    const response = await debugFetch(`${this.baseUrl}/memes/`, {
       method: 'POST',
       headers: {
         'Authorization': this.accessToken ? `Bearer ${this.accessToken}` : '',

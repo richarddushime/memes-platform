@@ -1,4 +1,4 @@
-## Welcome
+https://laugh-it-out-memes.vercel.app/generator/create## Welcome
 
 Thank you for considering contributing to this project Your contributions helps make this project better.
 
