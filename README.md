@@ -76,3 +76,7 @@ pnpm run dev
 ##  Contributing 
 
 We ❤️ contributions! Follow our [CONTRIBUTING guidelines](/docs/contributing.md) to get started.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
